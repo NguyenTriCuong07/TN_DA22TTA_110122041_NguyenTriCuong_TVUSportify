@@ -55,7 +55,7 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 
 - **Header public**: menu chinh cua he thong.
 - **Khu vuc timeline lich san**: hien thi lich dat san theo ngay, tuan hoac thang.
-- **Bo loc timeline**: loc theo tat ca, san trong, san cap, bong da, pickleball, cau long, bong chuyen.
+- **Bo loc timeline**: loc theo tat ca, san nguyen, san ghep, bong da, pickleball, cau long, bong chuyen.
 - **O tim kiem timeline**: tim san theo ten hoac noi dung lien quan.
 - **Bo loc loai san**: danh sach loai san o ben trai hoac khu vuc loc.
 - **Danh sach san**: cac the san gom anh/ky hieu, ten san, vi tri, loai san, suc chua, gia tien va nut chon san.
@@ -445,7 +445,7 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 | Route | `/app/approvals` |
 | Component | `ApprovalsPage.jsx` |
 | Doi tuong | Admin, manager |
-| Muc dich | Xu ly cac phieu dat dang cho duyet va ghep san cap |
+| Muc dich | Xu ly cac phieu dat dang cho duyet va ghep san ghep |
 
 #### Bo cuc
 
@@ -454,7 +454,7 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 - **Trang thai thanh toan**.
 - **Nut duyet/tu choi**.
 - **Khu vuc ghi chu ly do**.
-- **Chuc nang ghep san cap**: chon hai phieu cung san, cung gio.
+- **Chuc nang ghep san ghep**: chon hai phieu cung san, cung gio.
 
 #### Chuc nang chinh
 
@@ -462,13 +462,13 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 - Tu choi phieu dat va ghi ly do.
 - Backend kiem tra lai xung dot truoc khi duyet.
 - Tu dong tu choi cac phieu pending trung khung gio sau khi mot phieu duoc duyet.
-- Ghep hai doi san cap.
+- Ghep hai doi san ghep.
 
 #### Goi y anh chup
 
 - Chup danh sach phieu cho duyet.
 - Chup thao tac duyet/tu choi.
-- Chup giao dien ghep san cap neu co du lieu.
+- Chup giao dien ghep san ghep neu co du lieu.
 
 ### 3.6 Trang quan ly tin tuc
 
@@ -656,6 +656,6 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 - **Hinh X. Timeline lich san**: he thong hien thi trang thai san theo ngay, tuan, thang va cac khung gio da co lich.
 - **Hinh X. Form dat san**: nguoi dung nhap thong tin lien he, thoi gian, muc dich, voucher va hinh thuc thanh toan.
 - **Hinh X. Dashboard quan tri**: can bo quan ly theo doi so luong phieu dat, doanh thu, top san va khung gio cao diem.
-- **Hinh X. Man hinh duyet lich**: can bo co the phe duyet, tu choi hoac ghep cac phieu san cap.
+- **Hinh X. Man hinh duyet lich**: can bo co the phe duyet, tu choi hoac ghep cac phieu san ghep.
 - **Hinh X. Quan ly tin tuc**: admin/manager tao danh muc, bai viet va cap nhat trang thai hien thi public.
 - **Hinh X. Quan ly lien he**: can bo tiep nhan, xem chi tiet va phan hoi yeu cau cua nguoi dung.

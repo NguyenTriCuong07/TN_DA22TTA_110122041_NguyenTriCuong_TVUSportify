@@ -38,3 +38,11 @@ Mật khẩu: admin123
 - `GET /api/bookings`
 - `GET /api/maintenance`
 - `GET /api/revenue`
+
+## Render deployment
+
+File `.env` khong duoc day len GitHub, nen Render khong tu co cau hinh SePay.
+Can nhap cac bien `SEPAY_*` va `PAYMENT_BANK_*` trong Environment cua backend
+service tren Render, sau do redeploy service.
+
+Xem checklist chi tiet tai `../../docs/Render_Env_Checklist.md`.

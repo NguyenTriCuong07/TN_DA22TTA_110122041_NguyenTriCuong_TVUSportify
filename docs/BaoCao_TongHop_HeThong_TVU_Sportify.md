@@ -195,7 +195,7 @@ Giai phap la xay dung he thong web theo mo hinh client-server:
 - Quan ly trang thai phieu: pending, approved, rejected, cancelled.
 - Nguoi quan ly duyet, tu choi, cap nhat hoac huy phieu.
 - Tu dong tu choi cac phieu dang cho duyet neu trung voi phieu da duyet.
-- Ho tro truong hop ghep san cap cho hai doi cung khung gio.
+- Ho tro truong hop ghep san ghep cho hai doi cung khung gio.
 
 ### 5.4 Nhom chuc nang thanh toan
 
@@ -759,7 +759,7 @@ Du lieu san gom ten san, khu vuc, dia chi, loai san, suc chua, gia theo gio, hin
 | GET | `/api/bookings/availability/check` | `facilityId`, `startTime`, `endTime` | Kiem tra kha dung noi bo | Admin, manager, requester |
 | POST | `/api/bookings` | `CreateBookingDto` | Tao phieu dat khi da dang nhap | Admin, manager, requester |
 | PATCH | `/api/bookings/:id/status` | `status`, `notes` | Duyet, tu choi hoac cap nhat trang thai | Admin, manager |
-| PATCH | `/api/bookings/matching/pair` | `firstBookingId`, `secondBookingId` | Ghep hai phieu san cap | Admin, manager |
+| PATCH | `/api/bookings/matching/pair` | `firstBookingId`, `secondBookingId` | Ghep hai phieu san ghep | Admin, manager |
 | PATCH | `/api/bookings/:id` | `UpdateBookingDetailsDto` | Cap nhat chi tiet phieu | Admin, manager |
 | DELETE | `/api/bookings/:id` | `id` | Huy phieu dat | Admin |
 
@@ -903,7 +903,7 @@ Giao dien he thong duoc xay dung bang React, chia thanh hai nhom man hinh lon: g
 - Cho phep loc theo loai san va sap xep theo gia.
 - Gom nhom cac san con nhu san bong da 5 nguoi, cau long, pickleball de nguoi dung de chon.
 - Co timeline lich san theo ngay, tuan, thang.
-- Co bo loc timeline theo tat ca, san trong, san cap, bong da, pickleball, cau long, bong chuyen.
+- Co bo loc timeline theo tat ca, san nguyen, san ghep, bong da, pickleball, cau long, bong chuyen.
 - Khi nguoi dung chon san, giao dien hien chi tiet san, gia tien, dia chi, suc chua va nut dat san.
 - Form dat san gom thong tin nguoi dat, thoi gian, muc dich, loai yeu cau, ma giam gia va hinh thuc thanh toan.
 - Giao dien tom tat gia hien thi tam tinh, giam gia, thanh tien, coc truoc 30% va phan con lai.
@@ -950,7 +950,7 @@ Giao dien he thong duoc xay dung bang React, chia thanh hai nhom man hinh lon: g
 - Loc phieu theo trang thai, san, nguoi dat, muc dich, khoang ngay.
 - Cap nhat thong tin phieu.
 - Duyet, tu choi, huy phieu.
-- Ghep hai phieu san cap.
+- Ghep hai phieu san ghep.
 - Hien trang thai thanh toan.
 
 **Quan ly tin tuc (`NewsManagementPage`)**
@@ -1235,7 +1235,7 @@ Cac xu ly chinh:
 - Lay lich su dat san cua requester.
 - Duyet, tu choi, huy phieu.
 - Cap nhat chi tiet phieu.
-- Ghep hai phieu san cap.
+- Ghep hai phieu san ghep.
 - Sinh ma thanh toan khi chon chuyen khoan.
 - Doi soat giao dich chuyen khoan qua SePay.
 
@@ -1499,7 +1499,7 @@ Ngoai cac request thanh cong, can chay them cac ca loi: khong chon environment, 
 | BK_08 | San cha da duoc dat | Dat san con cung gio | Bao xung dot san lien quan |
 | BK_09 | Phieu hop le | Manager duyet | Trang thai thanh `approved` |
 | BK_10 | Nhieu phieu pending trung nhau | Duyet mot phieu | Cac phieu pending trung bi tu dong rejected |
-| BK_11 | Hai phieu san cap cung san, cung gio | Ghep san cap | Hai phieu duoc approved va co ghi chu ghep |
+| BK_11 | Hai phieu san ghep cung san, cung gio | Ghep san ghep | Hai phieu duoc approved va co ghi chu ghep |
 | BK_12 | Postman da co `facilityId` | Chay `Admin - Bookings / Create booking` | Tao booking va luu `bookingId` vao bien Postman |
 
 ### 5.8 Kiem thu timeline lich san
@@ -1654,7 +1654,7 @@ Mot so han che con ton tai:
 | GET | `/api/bookings/me/history` | Lich su dat san cua requester |
 | POST | `/api/bookings` | Tao phieu dat noi bo |
 | PATCH | `/api/bookings/:id/status` | Cap nhat trang thai phieu |
-| PATCH | `/api/bookings/matching/pair` | Ghep hai phieu san cap |
+| PATCH | `/api/bookings/matching/pair` | Ghep hai phieu san ghep |
 | PATCH | `/api/bookings/:id` | Cap nhat chi tiet phieu |
 | DELETE | `/api/bookings/:id` | Huy phieu |
 
@@ -1800,9 +1800,9 @@ Neu co booking pending/approved trung khung gio, he thong tra ve thong bao khong
 
 Neu san hoac san lien quan co lich bao tri voi trang thai scheduled hoac in_progress va thoi gian giao voi khung gio dat, he thong khong cho tao phieu dat.
 
-### 14.3 Ghep san cap
+### 14.3 Ghep san ghep
 
-He thong co xu ly dac biet cho requestType/purpose/notes lien quan den "san cap". Hai phieu san cap co the duoc ghep neu:
+He thong co xu ly dac biet cho requestType/purpose/notes lien quan den "san ghep". Hai phieu san ghep co the duoc ghep neu:
 
 - La hai phieu khac nhau.
 - Cung mot san.
@@ -1830,8 +1830,8 @@ Trang san cong khai da bo sung bang timeline giup nguoi dung xem tinh trang san 
 - Khi xem theo ngay, frontend goi API voi tham so `date`.
 - Khi xem theo tuan hoac thang, frontend tinh danh sach ngay can xem va goi API voi `from` va `to`.
 - Backend tra ve cac phieu co trang thai pending hoac approved giao voi khoang ngay da chon.
-- Frontend hien thi cac khoang gio da co nguoi dat, phan biet san trong, san cap va trang thai phieu.
-- Co bo loc theo nhom san: tat ca, san trong, san cap, bong da nhan tao, pickleball, cau long, bong chuyen.
+- Frontend hien thi cac khoang gio da co nguoi dat, phan biet san nguyen, san ghep va trang thai phieu.
+- Co bo loc theo nhom san: tat ca, san nguyen, san ghep, bong da nhan tao, pickleball, cau long, bong chuyen.
 - Co tim kiem trong timeline theo ten san hoac noi dung lien quan.
 - Khi nguoi dung chon mot o lich, he thong hien thi modal thong tin chi tiet: ten san, loai san, ngay, khung gio, yeu cau dat san, trang thai va danh sach doi/nguoi dat.
 
@@ -1999,7 +1999,7 @@ Diem noi bat cua he thong la khong chi kiem tra trung lich tren mot san don le, 
 
 Trang san cong khai da co timeline lich san theo ngay, tuan va thang. API `/api/public/bookings/timeline` da ho tro truy van theo `date` hoac theo khoang `from` - `to`, giup frontend hien thi lich san linh hoat hon. Nguoi dung co the loc timeline theo nhom san, tim kiem va xem chi tiet cac khung gio da co lich dat.
 
-He thong cung da co xu ly rieng cho truong hop ghep hai phieu san cap. Khi hai phieu phu hop ve san, khung gio va trang thai, can bo quan ly co the ghep cap de duyet hai yeu cau cung luc. Day la mot diem nghiep vu dac thu, phu hop voi cac mon the thao can ghep doi/cap thi dau.
+He thong cung da co xu ly rieng cho truong hop ghep hai phieu san ghep. Khi hai phieu phu hop ve san, khung gio va trang thai, can bo quan ly co the ghep cap de duyet hai yeu cau cung luc. Day la mot diem nghiep vu dac thu, phu hop voi cac mon the thao can ghep doi/cap thi dau.
 
 ### 17.3 Ket qua ve thanh toan, voucher va lien he
 

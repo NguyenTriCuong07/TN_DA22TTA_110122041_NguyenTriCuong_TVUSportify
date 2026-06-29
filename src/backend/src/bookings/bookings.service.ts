@@ -452,19 +452,30 @@ export class BookingsService {
     }
 
     private isMatchingCourtRequest(value: { requestType?: string; purpose?: string; notes?: string }) {
-        const requestType = this.normalizeText(value.requestType);
-        if (requestType) {
-            return requestType.includes("san cap");
-        }
-        const fallbackText = this.normalizeText(`${value.purpose || ""} ${value.notes || ""}`);
-        return fallbackText.includes("san cap") || fallbackText.includes("tim doi");
+        const text = this.normalizeText(`${value.requestType || ""} ${value.purpose || ""} ${value.notes || ""}`);
+        return (
+            text.includes("san ghep") ||
+            text.includes("san cap") ||
+            text.includes("matching") ||
+            text.includes("tim doi")
+        );
+    }
+
+    private isExclusiveCourtRequest(value: { requestType?: string; purpose?: string; notes?: string }) {
+        const text = this.normalizeText(`${value.requestType || ""} ${value.purpose || ""} ${value.notes || ""}`);
+        return (
+            text.includes("san nguyen") ||
+            text.includes("san trong") ||
+            text.includes("exclusive") ||
+            text.includes("bao san")
+        );
     }
 
     private buildCourtModeConflictMessage(context: FacilityConflictContext, isMatchingRequest: boolean) {
         if (isMatchingRequest) {
-            return `${context.requestedName} đã đủ 2 đội trong khung giờ sân cáp này.`;
+            return `${context.requestedName} đã đủ 2 đội trong khung giờ sân ghép này.`;
         }
-        return `${context.requestedName} đã có lịch trong khung giờ này. Nếu chọn Sân trống, người đặt sẽ bao sân và không thể ghép thêm đội.`;
+        return `${context.requestedName} đã có lịch trong khung giờ này. Nếu chọn Sân nguyên, người đặt sẽ bao sân và không thể ghép thêm đội.`;
     }
 
     private ensureValidTimeRange(startTime: Date, endTime: Date) {
@@ -509,7 +520,7 @@ export class BookingsService {
         if (bookingConflicts.length > 0 && isMatchingRequest) {
             const blockingConflict = bookingConflicts.find((booking) => {
                 const conflictFacilityId = booking.facilityId.toString();
-                return conflictFacilityId !== context.requestedId || !this.isMatchingCourtRequest(booking);
+                return conflictFacilityId !== context.requestedId || this.isExclusiveCourtRequest(booking);
             });
             if (blockingConflict) {
                 throw new BadRequestException(
@@ -517,11 +528,10 @@ export class BookingsService {
                 );
             }
 
-            const existingMatchingBookings = bookingConflicts.filter(
-                (booking) =>
-                    booking.facilityId.toString() === context.requestedId && this.isMatchingCourtRequest(booking)
+            const existingSameFacilityBookings = bookingConflicts.filter(
+                (booking) => booking.facilityId.toString() === context.requestedId
             );
-            if (existingMatchingBookings.length >= 2) {
+            if (existingSameFacilityBookings.length >= 2) {
                 throw new BadRequestException(this.buildCourtModeConflictMessage(context, true));
             }
         }
@@ -566,7 +576,7 @@ export class BookingsService {
                     { _id: { $in: rejectIds } },
                     {
                         status: "rejected",
-                        notes: "Tự động từ chối do trùng lịch với phiếu sân cáp đã được duyệt.",
+                        notes: "Tự động từ chối do trùng lịch với phiếu sân ghép đã được duyệt.",
                     }
                 );
             }
@@ -887,7 +897,7 @@ export class BookingsService {
 
     async pairMatchingBookings(firstBookingId: string, secondBookingId: string) {
         if (firstBookingId === secondBookingId) {
-            throw new BadRequestException("Vui lòng chọn hai phiếu sân cáp khác nhau.");
+            throw new BadRequestException("Vui lòng chọn hai phiếu sân ghép khác nhau.");
         }
 
         const [firstBooking, secondBooking] = await Promise.all([
@@ -895,19 +905,19 @@ export class BookingsService {
             this.bookingModel.findById(secondBookingId),
         ]);
         if (!firstBooking || !secondBooking) {
-            throw new NotFoundException("Không tìm thấy đủ hai phiếu sân cáp cần ghép.");
+            throw new NotFoundException("Không tìm thấy đủ hai phiếu sân ghép cần ghép.");
         }
         if (!this.isMatchingCourtRequest(firstBooking) || !this.isMatchingCourtRequest(secondBooking)) {
-            throw new BadRequestException("Chỉ có thể ghép các phiếu yêu cầu Sân cáp.");
+            throw new BadRequestException("Chỉ có thể ghép các phiếu yêu cầu Sân ghép.");
         }
         if (firstBooking.facilityId.toString() !== secondBooking.facilityId.toString()) {
-            throw new BadRequestException("Hai phiếu sân cáp phải cùng một sân.");
+            throw new BadRequestException("Hai phiếu sân ghép phải cùng một sân.");
         }
         if (
             firstBooking.startTime.getTime() !== secondBooking.startTime.getTime() ||
             firstBooking.endTime.getTime() !== secondBooking.endTime.getTime()
         ) {
-            throw new BadRequestException("Hai phiếu sân cáp phải cùng khung giờ.");
+            throw new BadRequestException("Hai phiếu sân ghép phải cùng khung giờ.");
         }
         if (["rejected", "cancelled"].includes(firstBooking.status) || ["rejected", "cancelled"].includes(secondBooking.status)) {
             throw new BadRequestException("Không thể ghép phiếu đã bị từ chối hoặc đã hủy.");
@@ -931,7 +941,7 @@ export class BookingsService {
         );
 
         const pairNote = [
-            "Trạng thái ghép sân cáp: Đã ghép.",
+            "Trạng thái sân ghép: Đã ghép.",
             `Đội 1: ${firstBooking.requesterName}`,
             `Đội 2: ${secondBooking.requesterName}`,
             `Mã phiếu ghép: ${firstBooking.id} - ${secondBooking.id}`,
@@ -958,7 +968,7 @@ export class BookingsService {
         );
 
         return {
-            message: "Đã ghép sân cáp và duyệt hai đội thi đấu cùng khung giờ.",
+            message: "Đã ghép sân và duyệt hai đội thi đấu cùng khung giờ.",
             bookingIds: [firstBooking.id, secondBooking.id],
         };
     }

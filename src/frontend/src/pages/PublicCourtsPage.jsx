@@ -4,6 +4,11 @@ import { apiClient } from "../api/client.js";
 import PublicFooter from "../components/PublicFooter.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import courtBadmintonImage from "../assets/court-badminton.jpg";
+import courtBasketballImage from "../assets/court-basketball.jpg";
+import courtFootballImage from "../assets/court-football.jpg";
+import courtPickleballImage from "../assets/court-pickleball.jpg";
+import courtVolleyballImage from "../assets/court-volleyball.jpg";
 
 const currency = new Intl.NumberFormat("vi-VN");
 
@@ -17,6 +22,16 @@ const imageLabels = {
     "football-7": "7",
 };
 
+const courtImages = {
+    "volleyball-indoor": courtVolleyballImage,
+    "volleyball-outdoor": courtVolleyballImage,
+    badminton: courtBadmintonImage,
+    pickleball: courtPickleballImage,
+    basketball: courtBasketballImage,
+    "football-5": courtFootballImage,
+    "football-7": courtFootballImage,
+};
+
 const hourOptions = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
 const timelineHours = Array.from({ length: 17 }, (_, index) => 6 + index);
 const timelineViewOptions = [
@@ -26,8 +41,8 @@ const timelineViewOptions = [
 ];
 const timelineFilterOptions = [
     { value: "all", label: "Tất cả" },
-    { value: "exclusive", label: "Sân trống" },
-    { value: "matching", label: "Sân cáp" },
+    { value: "exclusive", label: "Sân nguyên" },
+    { value: "matching", label: "Sân ghép" },
     { value: "football", label: "Sân bóng đá nhân tạo" },
     { value: "pickleball", label: "Sân pickleball" },
     { value: "badminton", label: "Sân cầu lông" },
@@ -237,7 +252,7 @@ function getBookingFacilityId(booking) {
 
 function isMatchingBooking(booking) {
     const text = normalizeText(`${booking?.requestType || ""} ${booking?.purpose || ""} ${booking?.notes || ""}`);
-    return text.includes("san cap") || text.includes("giao huu") || text.includes("tim doi");
+    return text.includes("san ghep") || text.includes("san cap") || text.includes("giao huu") || text.includes("tim doi");
 }
 
 function minutesFromTime(value) {
@@ -287,6 +302,10 @@ function CourtImage({ facility }) {
     }
 
     const key = facility.imageUrl || "court";
+    if (courtImages[key]) {
+        return <img className={`court-list-image photo ${key}`} src={courtImages[key]} alt={facility.name} />;
+    }
+
     return (
         <div className={`court-list-image ${key}`}>
             <span>{imageLabels[key] || "Sân"}</span>
@@ -556,7 +575,7 @@ export default function PublicCourtsPage() {
         phone: "",
         email: "",
         purpose: "Tập luyện",
-        requestType: "Sân trống",
+        requestType: "Sân nguyên",
         notes: "",
         promoCode: "",
         paymentMethod: "bank_transfer",
@@ -640,11 +659,21 @@ export default function PublicCourtsPage() {
         }
         const nextFacility = facilities.find((facility) => facility._id === facilityId);
         if (nextFacility) {
+            const queryRequestType = searchParams.get("requestType");
+            const nextRequestType =
+                queryRequestType === "matching" || normalizeText(queryRequestType).includes("san ghep")
+                    ? "Sân ghép"
+                    : queryRequestType === "exclusive" || normalizeText(queryRequestType).includes("san nguyen")
+                    ? "Sân nguyên"
+                    : "";
             setSelectedFacility(nextFacility);
             setSelectedSearchDone(Boolean(searchParams.get("date")));
             setTimeSlot(searchParams.get("slot") || "");
             setDetailStartTime(parseSlot(searchParams.get("slot")).start);
             setDetailEndTime(parseSlot(searchParams.get("slot")).end);
+            if (nextRequestType) {
+                setBookingForm((prev) => ({ ...prev, requestType: nextRequestType }));
+            }
             setSelectedSearchMessage("");
         }
     }, [facilities, facilityId, searchParams]);
@@ -744,11 +773,7 @@ export default function PublicCourtsPage() {
         return buildTimelineFacilityTree(facilities)
             .filter((row) => matchesTimelineSportFilter(row.facility, timelineFilter))
             .map((row) => {
-                const childIds = (row.facility.childFacilities || row.facility.childFacilityIds || [])
-                    .map((child) => (typeof child === "string" ? child : child._id || child.toString?.()))
-                    .filter(Boolean);
-                const relatedIds = [row.facility._id, ...childIds];
-                const facilityBookings = relatedIds.flatMap((id) => bookingsByFacility[id] || []);
+                const facilityBookings = bookingsByFacility[row.facility._id] || [];
                 const blocksByKey = facilityBookings.reduce((acc, booking) => {
                     const start = formatTimeFromDate(booking.startTime);
                     const end = formatTimeFromDate(booking.endTime);
@@ -876,7 +901,7 @@ export default function PublicCourtsPage() {
     };
 
     const courtPrice = selectedFacility?.pricePerHour || 0;
-    const isMatchingCourtBooking = bookingForm.requestType === "Sân cáp";
+    const isMatchingCourtBooking = bookingForm.requestType === "Sân ghép";
     const bookingPrice = isMatchingCourtBooking ? Math.round(courtPrice / 2) : courtPrice;
     const isEventBooking = bookingForm.purpose === "Sự kiện";
     const surcharge = isEventBooking ? Math.round(bookingPrice * 0.3) : 0;
@@ -1005,8 +1030,8 @@ export default function PublicCourtsPage() {
                     `Email: ${bookingForm.email}`,
                     `Yêu cầu: ${bookingForm.requestType}`,
                     isMatchingCourtBooking
-                        ? "Quy tắc đặt sân: Sân cáp - người đặt thanh toán 50% tiền sân, chờ quản lý ghép với 1 đội khác cùng khung giờ."
-                        : "Quy tắc đặt sân: Sân trống - người đặt bao sân và chịu toàn bộ tiền sân.",
+                        ? "Quy tắc đặt sân: Sân ghép - người đặt thanh toán 50% tiền sân, chờ quản lý ghép với 1 đội khác cùng khung giờ."
+                        : "Quy tắc đặt sân: Sân nguyên - người đặt bao sân và chịu toàn bộ tiền sân.",
                     `Khung giờ: ${getSelectedSlotLabel(timeSlot)}`,
                     `Thanh toán: ${getPaymentMethodLabel(bookingForm.paymentMethod)}`,
                     bookingForm.paymentMethod === "bank_transfer" ? `Số tiền chuyển khoản: ${formatMoney(deposit)}` : "",
@@ -1048,6 +1073,19 @@ export default function PublicCourtsPage() {
             navigate(`/login?type=user&redirect=${encodeURIComponent(nextUrl)}`);
             return;
         }
+        navigate(nextUrl);
+    };
+
+    const handleJoinMatchingSlot = (slot) => {
+        const nextSlot = `${slot.startTime}-${slot.endTime}`;
+        const nextUrl = `/san/${slot.courtId}/dat-san?date=${encodeURIComponent(slot.date)}&slot=${encodeURIComponent(
+            nextSlot
+        )}&requestType=matching`;
+        if (!user) {
+            navigate(`/login?type=user&redirect=${encodeURIComponent(nextUrl)}`);
+            return;
+        }
+        setSelectedTimelineSlot(null);
         navigate(nextUrl);
     };
 
@@ -1173,8 +1211,8 @@ export default function PublicCourtsPage() {
                             </div>
 
                             <div className="timeline-legend">
-                                <span><i className="exclusive" />Sân trống</span>
-                                <span><i className="matching" />Sân cáp</span>
+                                <span><i className="exclusive" />Sân nguyên</span>
+                                <span><i className="matching" />Sân ghép</span>
                                 <span><i className="parent" />Sân cha</span>
                                 <span><i className="child" />Sân con</span>
                                 {canDragTimeline && <p>Kéo block lịch sang ô khác để đổi sân hoặc đổi ngày/giờ.</p>}
@@ -1275,47 +1313,47 @@ export default function PublicCourtsPage() {
                                                         timelineView === "day"
                                                             ? Math.max(1, Math.ceil((endMinute - startMinute) / 60))
                                                             : 1;
+                                                    const isCompleteBlock =
+                                                        block.status === "exclusive" || block.bookings.length >= 2;
+                                                    const blockAriaLabel = `${block.status === "matching" ? "Sân ghép" : "Sân nguyên"} ${
+                                                        block.startTime
+                                                    } - ${block.endTime}. ${
+                                                        isCompleteBlock ? "Đã đủ đội hoặc sân nguyên" : "Đang tìm kiếm đối thủ"
+                                                    }`;
                                                     return (
                                                         <button
                                                             key={block.id}
                                                             className={`timeline-slot ${block.status} ${block.bookingStatus}`}
                                                             type="button"
+                                                            aria-label={blockAriaLabel}
                                                             draggable={canDragTimeline && !facility.isGroupedCourt}
                                                             title={
                                                                 canDragTimeline
                                                                     ? "Kéo để đổi lịch hoặc bấm để xem chi tiết"
                                                                     : block.status === "exclusive"
                                                                         ? "Bấm để xem thông tin lịch đã đặt"
-                                                                        : "Bấm để xem thông tin các đội sân cáp"
+                                                                        : "Bấm để xem thông tin các đội sân ghép"
                                                             }
                                                             style={{
                                                                 gridColumn: `${startColumn + 2} / span ${span}`,
+                                                                gridRow: "1",
                                                             }}
                                                             onDragStart={() => setDraggingTimelineBlock(block)}
                                                             onDragEnd={() => setDraggingTimelineBlock(null)}
                                                             onClick={() => setSelectedTimelineSlot(block)}
                                                         >
-                                                            {block.status === "exclusive" ? (
-                                                                <>
-                                                                    <strong>Sân trống</strong>
-                                                                    {timelineView !== "day" && <small>{formatTimelineDateLabel(block.date)}</small>}
-                                                                    <span>{block.startTime} - {block.endTime}</span>
-                                                                    <em>{block.bookingStatus === "pending" ? "Chờ duyệt" : "Đã được bao sân"}</em>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <strong>Sân cáp</strong>
-                                                                    {timelineView !== "day" && <small>{formatTimelineDateLabel(block.date)}</small>}
-                                                                    <span>{block.startTime} - {block.endTime}</span>
-                                                                    <em>
-                                                                        {block.bookingStatus === "pending"
-                                                                            ? "Chờ duyệt"
-                                                                            : block.bookings.length >= 2
-                                                                                ? "Đã ghép đội"
-                                                                                : "Đang tìm đội"}
-                                                                    </em>
-                                                                </>
-                                                            )}
+                                                            <b
+                                                                className={`timeline-slot-status ${
+                                                                    isCompleteBlock ? "complete" : "incomplete"
+                                                                }`}
+                                                                aria-label={
+                                                                    isCompleteBlock
+                                                                        ? "Đã đủ đội hoặc sân nguyên"
+                                                                        : "Sân ghép còn thiếu 1 đội"
+                                                                }
+                                                            >
+                                                                {isCompleteBlock ? "✓" : "×"}
+                                                            </b>
                                                         </button>
                                                     );
                                                 })}
@@ -1327,7 +1365,7 @@ export default function PublicCourtsPage() {
                         </section>
 
                         <form className="court-search" onSubmit={handleSubmit}>
-                            <h2>Tìm kiếm sân trống</h2>
+                            <h2>Tìm kiếm sân nguyên</h2>
                             <div className="court-search-row">
                                 <input
                                     type="date"
@@ -1561,16 +1599,16 @@ export default function PublicCourtsPage() {
                                             }
                                             required
                                         >
-                                            <option value="Sân trống">Sân trống</option>
-                                            <option value="Sân cáp">Sân cáp</option>
+                                            <option value="Sân nguyên">Sân nguyên</option>
+                                            <option value="Sân ghép">Sân ghép</option>
                                         </select>
                                     </label>
                                 </div>
                                 <div className={`booking-mode-note ${isMatchingCourtBooking ? "matching" : "exclusive"}`}>
-                                    <strong>{isMatchingCourtBooking ? "Sân cáp" : "Sân trống"}</strong>
+                                    <strong>{isMatchingCourtBooking ? "Sân ghép" : "Sân nguyên"}</strong>
                                     <span>
                                         {isMatchingCourtBooking
-                                            ? "Bạn đăng ký một suất ghép đội. Quản lý sân sẽ ghép tối đa 2 đội đặt sân cáp trong cùng sân và cùng khung giờ để thi đấu với nhau."
+                                            ? "Bạn đăng ký một suất ghép đội. Quản lý sân sẽ ghép tối đa 2 đội đặt sân ghép trong cùng sân và cùng khung giờ để thi đấu với nhau."
                                             : "Bạn bao sân trong khung giờ này và chịu toàn bộ tiền sân. Hệ thống sẽ không nhận thêm đội khác vào cùng khung giờ."}
                                     </span>
                                 </div>
@@ -1669,8 +1707,8 @@ export default function PublicCourtsPage() {
                                 <h3>Tóm tắt giá</h3>
                                 <p className="booking-price-rule">
                                     {isMatchingCourtBooking
-                                        ? "Sân cáp: người đặt thanh toán 50% tiền sân, quản lý sẽ ghép thêm 1 đội cùng khung giờ."
-                                        : "Sân trống: người đặt thanh toán toàn bộ tiền sân."}
+                                        ? "Sân ghép: người đặt thanh toán 50% tiền sân, quản lý sẽ ghép thêm 1 đội cùng khung giờ."
+                                        : "Sân nguyên: người đặt thanh toán toàn bộ tiền sân."}
                                 </p>
                                 {isEventBooking && (
                                     <p className="booking-price-rule">
@@ -1684,7 +1722,7 @@ export default function PublicCourtsPage() {
                                     </p>
                                 )}
                                 <p>
-                                    <span>{isMatchingCourtBooking ? "Phần tiền sân cáp" : "Giá tiền"}</span>
+                                    <span>{isMatchingCourtBooking ? "Phần tiền sân ghép" : "Giá tiền"}</span>
                                     <strong>{formatMoney(bookingPrice)}</strong>
                                 </p>
                                 {isEventBooking && (
@@ -1850,7 +1888,7 @@ export default function PublicCourtsPage() {
                         <section className="timeline-modal">
                             <div className="timeline-modal-head">
                                 <div>
-                                    <span>{selectedTimelineSlot.status === "matching" ? "Sân cáp" : "Sân trống"}</span>
+                                    <span>{selectedTimelineSlot.status === "matching" ? "Sân ghép" : "Sân nguyên"}</span>
                                     <h2>Thông tin lịch đã đặt</h2>
                                 </div>
                                 <button
@@ -1871,7 +1909,7 @@ export default function PublicCourtsPage() {
                                     <dt>Khung giờ</dt>
                                     <dd>{selectedTimelineSlot.startTime} - {selectedTimelineSlot.endTime}</dd>
                                     <dt>Yêu cầu đặt sân</dt>
-                                    <dd>{selectedTimelineSlot.status === "matching" ? "Sân cáp" : "Sân trống"}</dd>
+                                    <dd>{selectedTimelineSlot.status === "matching" ? "Sân ghép" : "Sân nguyên"}</dd>
                                     <dt>Trạng thái</dt>
                                     <dd>
                                         {selectedTimelineSlot.bookingStatus === "pending"
@@ -1882,13 +1920,37 @@ export default function PublicCourtsPage() {
                                                 : "Đang hoạt động - chờ ghép thêm đội"
                                             : "Đang hoạt động - đã bao sân"}
                                     </dd>
+                                    {selectedTimelineSlot.status === "matching" && (
+                                        <>
+                                            <dt>Ghép đội</dt>
+                                            <dd>
+                                                {selectedTimelineSlot.bookings.length >= 2
+                                                    ? "Ghép đội thành công"
+                                                    : "Đang tìm kiếm đối thủ"}
+                                            </dd>
+                                        </>
+                                    )}
+                                    {selectedTimelineSlot.status === "matching" &&
+                                        selectedTimelineSlot.bookings.length < 2 && (
+                                            <dd className="timeline-quick-booking">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleJoinMatchingSlot(selectedTimelineSlot)}
+                                                >
+                                                    Đặt sân ghép khung giờ này
+                                                </button>
+                                            </dd>
+                                        )}
                                 </dl>
                                 <div className="booked-team-list">
                                     {selectedTimelineSlot.bookings.map((booking, index) => (
                                         <article className="booked-team-card" key={booking._id}>
                                             <span>{selectedTimelineSlot.status === "matching" ? `Đội ${index + 1}` : "Người đặt sân"}</span>
                                             <h3>{booking.requesterName || "Đang cập nhật"}</h3>
-                                            <p><strong>Yêu cầu:</strong> {booking.requestType || "Sân trống"}</p>
+                                            <p>
+                                                <strong>Yêu cầu:</strong>{" "}
+                                                {isMatchingBooking(booking) ? "Sân ghép" : booking.requestType || "Sân nguyên"}
+                                            </p>
                                             <p><strong>Mục đích:</strong> {booking.purpose || "Đang cập nhật"}</p>
                                             <p><strong>Trạng thái phiếu:</strong> {booking.status === "pending" ? "Chờ duyệt" : "Đã duyệt"}</p>
                                         </article>

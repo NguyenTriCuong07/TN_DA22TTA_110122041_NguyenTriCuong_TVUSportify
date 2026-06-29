@@ -1234,7 +1234,8 @@ textarea {
     overflow: hidden;
 }
 
-.public-court-image.uploaded {
+.public-court-image.uploaded,
+.public-court-image.photo {
     object-fit: cover;
 }
 
@@ -3310,7 +3311,7 @@ textarea {
 
 .court-hero {
     position: relative;
-    min-height: 372px;
+    min-height: 300px;
     overflow: hidden;
     background:
         linear-gradient(90deg, rgba(1, 61, 40, 0.82), rgba(0, 130, 76, 0.5)),
@@ -3322,10 +3323,8 @@ textarea {
     position: absolute;
     inset: 0;
     background:
-        radial-gradient(circle at 26% 62%, rgba(255, 255, 255, 0.9) 0 46px, transparent 48px),
-        radial-gradient(circle at 25% 61%, rgba(0, 0, 0, 0.4) 0 74px, transparent 76px),
         linear-gradient(115deg, transparent 0 17%, rgba(255, 255, 255, 0.14) 17% 21%, transparent 21% 54%, rgba(0, 0, 0, 0.16) 54% 100%);
-    opacity: 0.55;
+    opacity: 0.5;
 }
 
 .court-hero-art {
@@ -3338,16 +3337,18 @@ textarea {
 
 .court-hero-ball {
     position: absolute;
-    left: 19%;
-    top: 44%;
-    width: 120px;
-    height: 120px;
+    left: clamp(28px, 12vw, 180px);
+    top: 50%;
+    width: 82px;
+    height: 82px;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.86);
-    font-size: 4rem;
-    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.35);
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 2.5rem;
+    transform: translateY(-50%);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
+    opacity: 0.7;
 }
 
 .court-hero-overlay {
@@ -3355,11 +3356,11 @@ textarea {
     z-index: 1;
     width: min(1140px, calc(100% - 48px));
     margin: 0 auto;
-    min-height: 372px;
+    min-height: 300px;
     display: grid;
     align-content: center;
     justify-items: center;
-    padding-top: 78px;
+    padding: 42px 0 36px;
     text-align: center;
 }
 
@@ -3371,20 +3372,21 @@ textarea {
 }
 
 .court-hero-overlay h1 {
-    margin: 6px 0 0;
+    margin: 12px 0 0;
     color: #16c45f;
-    font-size: clamp(4rem, 10vw, 9rem);
-    line-height: 0.9;
+    font-size: clamp(2.8rem, 7.2vw, 6.1rem);
+    line-height: 0.95;
     text-transform: uppercase;
-    letter-spacing: 0.03em;
-    text-shadow: 8px 8px 0 rgba(0, 0, 0, 0.22);
+    letter-spacing: 0;
+    text-shadow: 6px 6px 0 rgba(0, 0, 0, 0.18);
 }
 
 .court-hero-overlay p {
-    margin: 10px 0 0;
+    margin: 18px 0 0;
     color: rgba(255, 255, 255, 0.82);
-    font-size: clamp(1.4rem, 3vw, 3.1rem);
+    font-size: clamp(1.1rem, 2.4vw, 2.35rem);
     font-weight: 800;
+    line-height: 1.2;
 }
 
 .court-page-main {
@@ -3636,8 +3638,10 @@ textarea {
 }
 
 .timeline-slot {
+    position: relative;
     z-index: 1;
     display: grid;
+    place-items: center;
     align-content: center;
     gap: 3px;
     min-height: 50px;
@@ -3649,6 +3653,30 @@ textarea {
     text-align: left;
     padding: 8px 10px;
     transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.timeline-slot-status {
+    position: static;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    border-radius: 999px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 1000;
+    line-height: 1;
+}
+
+.timeline-slot-status.complete {
+    background: #16a34a;
+}
+
+.timeline-slot-status.incomplete {
+    background: #ef4444;
 }
 
 .timeline-slot[draggable="true"] {
@@ -3809,6 +3837,26 @@ textarea {
 .timeline-modal-grid dd {
     margin: 0;
     font-weight: 800;
+}
+
+.timeline-quick-booking {
+    grid-column: 1 / -1;
+}
+
+.timeline-quick-booking button {
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: #16a34a;
+    color: #ffffff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 900;
+}
+
+.timeline-quick-booking button:hover {
+    background: #15803d;
 }
 
 .friendly-request-form {
@@ -3996,7 +4044,10 @@ textarea {
     overflow: hidden;
 }
 
-.court-list-image.uploaded {
+.court-list-image.uploaded,
+.court-list-image.photo {
+    display: block;
+    height: 100%;
     object-fit: cover;
 }
 

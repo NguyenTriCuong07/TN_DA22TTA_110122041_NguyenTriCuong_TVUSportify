@@ -1,183 +1,238 @@
-# DE CUONG CHI TIET DO AN TOT NGHIEP NGANH CONG NGHE THONG TIN
+# TRUONG DAI HOC TRA VINH
 
-## Thong tin chung
-- Ho ten sinh vien: ..............................................................
-- MSSV: ..............................................................
-- Lop: ..............................................................
-- Khoa: ..............................................................
+## KHOA KY THUAT VA CONG NGHE
 
-- Ten de tai: Xay dung he thong quan ly nha thi dau Dai hoc Tra Vinh
+# DE CUONG CHI TIET KHOA LUAN TOT NGHIEP
 
-## 1. Muc tieu cua de tai
-### 1.1 Muc tieu tong quat
-Xay dung mot he thong web quan ly nha thi dau Dai hoc Tra Vinh theo huong chuyen doi so, giup quan ly tap trung lich su dung san/phong/khu vuc thi dau, quy trinh dang ky va xet duyet lich dat, theo doi co so vat chat va thiet bi, quan ly thu chi van hanh, va cung cap thong ke ho tro ra quyet dinh.
+## NGANH CONG NGHE THONG TIN
 
-### 1.2 Muc tieu cu the
-1. Xay dung module quan ly danh muc nha thi dau gom khu vuc, san, phong, khung gio hoat dong, dinh muc suc chua.
-2. Xay dung module dang ky dat san truc tuyen cho nguoi dung noi bo, cho phep nhap muc dich su dung, don vi su dung, thoi gian su dung.
-3. Xay dung module xet duyet dat lich cho can bo quan ly, co xu ly trang thai cho duyet, phe duyet, tu choi, huy lich.
-4. Xay dung module tra cuu lich trong, lich da dat va lich bao tri theo ngay/tuan/thang.
-5. Xay dung module quan ly thiet bi the thao, theo doi tinh trang su dung, hu hong, bao tri dinh ky.
-6. Xay dung module quan ly tai chinh noi bo gom khoan thu (thue san, dich vu) va khoan chi (bao tri, van hanh).
-7. Xay dung dashboard thong ke tan suat su dung, doanh thu, chi phi theo moc thoi gian.
-8. Trien khai phan quyen theo vai tro: Quan tri vien, Can bo quan ly, Nguoi dang ky.
-9. Dam bao he thong co tinh bao mat co ban, de su dung, de mo rong va phu hop thuc te nha truong.
+## 1. Thong tin chung
 
-### 1.3 San pham dau ra ky vong
-1. Bo ma nguon he thong day du (frontend + backend + database).
-2. Co so du lieu va bo du lieu mau phuc vu demo.
-3. Tai lieu phan tich thiet ke, tai lieu huong dan cai dat va su dung.
-4. Bao cao do an va slide bao ve.
+| Noi dung | Thong tin |
+| --- | --- |
+| Ho va ten sinh vien | .............................................................. |
+| Ma so sinh vien | 11012241 |
+| Lop | .............................................................. |
+| Nganh | Cong nghe thong tin |
+| Khoa | Ky thuat va Cong nghe |
+| Giang vien huong dan | .............................................................. |
+| Ten de tai | Xay dung he thong quan ly nha thi dau va dat san the thao Dai hoc Tra Vinh |
+| Ten san pham | TVU Sportify |
+| Thoi gian thuc hien | 20/04/2026 - 28/06/2026 |
 
-## 2. Noi dung thuc hien
-### 2.1 Khao sat va phan tich nghiep vu
-1. Khao sat quy trinh quan ly nha thi dau hien tai tai don vi.
-2. Thu thap yeu cau tu nhom doi tuong: can bo quan ly, nguoi dang ky, bo phan tai vu lien quan.
-3. Phan tich bat cap cua cach quan ly thu cong (trung lich, kho theo doi, thieu thong ke).
-4. Dac ta yeu cau chuc nang va phi chuc nang.
+## 2. Ly do chon de tai
 
-### 2.2 Phan tich he thong
-1. Xac dinh tac nhan he thong va use case tong quat.
-2. Ve luong nghiep vu chinh: dang ky, xet duyet, su dung, bao tri, thu chi.
-3. Xay dung quy tac nghiep vu:
-- Khong cho phep trung lich tren cung tai nguyen va cung thoi diem.
-- Lich bao tri co do uu tien cao hon lich dat thong thuong.
-- Moi yeu cau dat lich phai duoc gan voi don vi va muc dich su dung.
+Nha thi dau va cac san the thao cua Truong Dai hoc Tra Vinh la nhom tai nguyen duoc su dung thuong xuyen cho hoc tap, ren luyen the chat, thi dau, sinh hoat cau lac bo va cac su kien cua nha truong. Neu viec quan ly lich san, tiep nhan yeu cau dat san, theo doi bao tri va tong hop doanh thu duoc thuc hien bang so ghi chep, dien thoai, tin nhan hoac file bang tinh rieng le thi de phat sinh cac van de nhu trung lich, thieu minh bach ve trang thai xu ly, kho tra cuu lich trong, kho thong ke tan suat su dung va kho quan ly du lieu tap trung.
 
-### 2.3 Thiet ke he thong
-1. Thiet ke kien truc tong the theo mo hinh client-server:
-- Frontend: ReactJS.
-- Backend API: Node.js + Express.js.
-- Database: MongoDB + Mongoose.
-2. Thiet ke CSDL theo huong tai lieu (document model), bao gom cac collection chinh:
-- users, roles, units
-- facilities, venues, schedules, bookingRequests
-- equipments, maintenanceLogs
-- revenues, expenses, notifications, auditLogs
-3. Thiet ke giao dien nguoi dung:
-- Man hinh dang nhap/dang xuat
-- Man hinh dashboard
-- Man hinh lich dat (calendar)
-- Man hinh quan ly yeu cau dat
-- Man hinh quan ly thiet bi/bao tri
-- Man hinh quan ly thu chi
-- Man hinh bao cao thong ke
+Tu thuc te do, de tai "Xay dung he thong quan ly nha thi dau va dat san the thao Dai hoc Tra Vinh" duoc thuc hien nham so hoa quy trinh quan ly, dat lich va van hanh san the thao. He thong TVU Sportify giup nguoi dung xem thong tin san, xem timeline lich san, gui yeu cau dat san, doc tin tuc, gui lien he; dong thoi ho tro can bo quan ly xu ly phieu dat, bao tri, doanh thu, voucher, tin tuc, lien he va tai khoan nguoi dung tren mot nen tang tap trung.
 
-### 2.4 Xay dung va hoan thien he thong
-1. Xay dung API xac thuc va phan quyen (JWT, role-based access control).
-2. Xay dung API CRUD cho cac module danh muc, dat lich, bao tri, thu chi.
-3. Xay dung co che kiem tra xung dot lich phia backend truoc khi tao lich dat.
-4. Xay dung frontend React cho tung module theo vai tro nguoi dung.
-5. Tich hop bieu do thong ke doanh thu va tan suat su dung.
+## 3. Muc tieu cua de tai
 
-### 2.5 Kiem thu, danh gia va trien khai thu nghiem
-1. Kiem thu don vi cho cac ham nghiep vu quan trong.
-2. Kiem thu tich hop API va giao dien.
-3. Kiem thu nghiem thu theo kich ban nghiep vu thuc te.
-4. Danh gia hieu qua qua cac chi so: toc do xu ly, do chinh xac lich, do day du bao cao.
-5. Dong goi he thong de demo (co the dung Docker Compose cho moi truong thu nghiem).
+### 3.1 Muc tieu tong quat
 
-## 3. Phuong phap thuc hien
-### 3.1 Phuong phap nghien cuu
-1. Nghien cuu tai lieu ve he thong thong tin quan ly, dat lich tai nguyen, va quan tri van hanh co so the thao.
-2. Khao sat thuc te tai don vi (phong van can bo quan ly, thu thap bieu mau dang ky hien co).
-3. Phan tich va mo hinh hoa nghiep vu bang use case, activity, sequence (neu can).
+Xay dung he thong web TVU Sportify theo mo hinh client-server, su dung React/Vite cho frontend, NestJS cho backend API va MongoDB cho co so du lieu. He thong ho tro quan ly tap trung nha thi dau va san the thao, bao gom cong khai thong tin san, dat san truc tuyen, kiem tra lich trong, xet duyet lich, quan ly bao tri, doanh thu, voucher, tin tuc, lien he, thanh toan chuyen khoan demo va phan quyen theo vai tro.
 
-### 3.2 Phuong phap phat trien phan mem
-Ap dung Agile theo sprint ngan 1 tuan de de dang dieu chinh theo phan hoi thuc te:
-1. Lap backlog chuc nang theo muc do uu tien.
-2. Chia nho task tung sprint: phan tich, code, test, review.
-3. Nghiem thu tung module theo tieu chi ro rang.
+### 3.2 Muc tieu cu the
 
-### 3.3 Cong nghe, cong cu va moi truong su dung
-1. Ngon ngu lap trinh:
-- JavaScript/TypeScript (uu tien TypeScript neu dam bao tien do).
-2. Backend:
-- Node.js, Express.js, Mongoose, JWT, bcrypt.
-3. Frontend:
-- ReactJS, React Router, Axios, UI library (Ant Design hoac Material UI), FullCalendar.
-4. Co so du lieu:
-- MongoDB (MongoDB Atlas hoac local).
-5. Cong cu phat trien:
-- Visual Studio Code, Git/GitHub, Postman, draw.io.
-6. Kiem thu:
-- Jest (backend), React Testing Library (muc co ban neu du thoi gian).
-7. Trien khai thu nghiem:
-- Docker/Docker Compose (khuyen nghi) hoac chay local.
+1. Xay dung giao dien cong khai gom trang chu, danh sach san, chi tiet/dat san, tin tuc, chi tiet tin, gioi thieu, lien he, dang nhap/dang ky va lich su tai khoan.
+2. Xay dung khu quan tri gom dashboard, quan ly san, phieu dat, xet duyet, bao tri, doanh thu, voucher, tin tuc, lien he va tai khoan.
+3. Xay dung chuc nang xac thuc JWT, bam mat khau bang bcrypt va phan quyen theo vai tro admin, manager, requester.
+4. Xay dung quy trinh dat san, kiem tra thoi gian hop le, khong cho dat lich trong qua khu, kiem tra xung dot voi booking va lich bao tri.
+5. Xay dung quy trinh xet duyet phieu dat voi cac trang thai pending, approved, rejected va cancelled.
+6. Xay dung module quan ly san/co so the thao gom khu vuc, loai san, suc chua, gia theo gio, hinh anh, trang thai va quan he san cha/con.
+7. Xay dung module bao tri, doanh thu, voucher, tin tuc, lien he va dashboard thong ke.
+8. Ho tro thanh toan chuyen khoan bang ma thanh toan dang TVUxxxxxxxx va webhook/kiem tra giao dich SePay o muc demo.
+9. Tao bo du lieu mau, tai lieu huong dan chay demo va Postman collection de kiem thu API.
 
-### 3.4 Dinh huong bao mat va chat luong
-1. Xac thuc JWT va phan quyen theo role.
-2. Ma hoa mat khau voi bcrypt.
-3. Kiem tra du lieu dau vao va xu ly loi API.
-4. Ghi nhat ky thao tac quan trong de truy vet.
-5. Sao luu du lieu dinh ky.
+## 4. Doi tuong va pham vi nghien cuu
 
-## 4. Bo cuc de tai
-### Chuong 1. Gioi thieu de tai
-- Ly do chon de tai.
-- Muc tieu, doi tuong, pham vi nghien cuu.
-- Y nghia khoa hoc va thuc tien.
+### 4.1 Doi tuong nghien cuu
+
+1. Quy trinh quan ly nha thi dau va san the thao trong moi truong dai hoc.
+2. Quy trinh dat san, kiem tra lich trong, xet duyet, huy/tu choi phieu dat.
+3. Quy trinh quan ly bao tri, doanh thu, voucher, tin tuc va lien he.
+4. Kien truc web client-server, REST API, JWT, RBAC, React, NestJS, MongoDB va Mongoose.
+
+### 4.2 Doi tuong su dung
+
+1. Nguoi dung cong khai: xem thong tin san, xem tin tuc, gui lien he va tao phieu dat san cong khai.
+2. Requester: dang nhap, tao phieu dat san, xem lich su dat san va lich su lien he cua minh.
+3. Manager: quan ly san, phieu dat, xet duyet, bao tri, doanh thu, voucher, tin tuc, lien he va dashboard.
+4. Admin: co quyen cua manager va duoc quan ly tai khoan, vai tro, trang thai va xoa tai khoan.
+
+### 4.3 Pham vi chuc nang
+
+He thong tap trung vao cac chuc nang da xay dung trong source code:
+
+1. Xac thuc, dang ky, dang nhap va lay thong tin nguoi dung hien tai.
+2. Quan ly nguoi dung, vai tro va trang thai tai khoan.
+3. Quan ly san/co so the thao va API cong khai danh sach san.
+4. Dat san cong khai/noi bo, timeline lich san, availability, xet duyet va cap nhat phieu dat.
+5. Kiem tra xung dot lich theo booking pending/approved, bao tri scheduled/in_progress va quan he san cha/con.
+6. Quan ly bao tri san.
+7. Quan ly doanh thu va tong hop doanh thu.
+8. Quan ly voucher va kiem tra tinh hop le cua voucher.
+9. Quan ly tin tuc, danh muc tin tuc va hien thi tin cong khai.
+10. Quan ly yeu cau lien he, tra cuu yeu cau va lich su lien he.
+11. Ho tro thanh toan chuyen khoan va webhook SePay.
+
+### 4.4 Gioi han de tai
+
+1. Chua co ung dung mobile native.
+2. Chua tich hop cong thanh toan truc tuyen hoan chinh nhu VNPAY, MoMo hoac Stripe.
+3. Chua co module audit log rieng cho moi thao tac quan tri.
+4. Chua co module thiet bi/tai san doc lap; trang facilities/equipment hien tap trung quan ly san/co so the thao.
+5. Chua co thong bao email, SMS hoac Zalo tu dong day du.
+6. Chua co chuc nang xuat bao cao Excel/PDF truc tiep tu giao dien.
+7. Kiem thu tu dong chua day du, hien chu yeu kiem thu bang Postman va giao dien.
+
+## 5. Noi dung thuc hien
+
+### 5.1 Khao sat va phan tich yeu cau
+
+1. Khao sat hien trang quan ly nha thi dau/san the thao va cac van de cua cach quan ly thu cong.
+2. Xac dinh nhom nguoi dung, vai tro va quyen han.
+3. Dac ta yeu cau chuc nang, phi chuc nang va cac quy tac nghiep vu cot loi.
+4. Phan tich cac luong chinh: xem san, dat san, kiem tra lich trong, duyet/tu choi/huy lich, bao tri, doanh thu, voucher, tin tuc, lien he va thanh toan.
+
+### 5.2 Phan tich va thiet ke he thong
+
+1. Thiet ke kien truc client-server voi frontend React, backend NestJS va MongoDB.
+2. Thiet ke REST API voi prefix /api va tach API cong khai/noi bo.
+3. Thiet ke co so du lieu MongoDB/Mongoose gom users, facilities, bookings, maintenance, revenue, vouchers, contact requests, news categories va news articles.
+4. Thiet ke phan quyen RBAC gom public user, requester, manager va admin.
+5. Thiet ke giao dien public site va dashboard quan tri.
+
+### 5.3 Xay dung he thong
+
+1. Cai dat backend NestJS, cau hinh MongoDB, ValidationPipe, CORS, JWT va guard phan quyen.
+2. Xay dung cac module backend: AuthModule, UsersModule, FacilitiesModule, BookingsModule, MaintenanceModule, RevenueModule, VouchersModule, ContactsModule, NewsModule, HealthModule va SeedModule.
+3. Xay dung logic dat san, kiem tra xung dot, timeline lich san, ghep cap phieu phu hop, tinh tien, ap dung voucher va sinh ma thanh toan.
+4. Cai dat frontend React/Vite voi React Router, AuthContext, api client, cac component dung chung va cac page chuc nang.
+5. Bo sung du lieu mau, hinh anh, Postman collection va tai lieu huong dan demo.
+
+### 5.4 Kiem thu va hoan thien
+
+1. Kiem thu API bang Postman theo tung nhom chuc nang.
+2. Kiem thu cac luong nghiep vu tren giao dien public va admin.
+3. Kiem thu cac truong hop loi: trung lich, dat lich qua khu, san bao tri, voucher het han, tai khoan bi khoa va truy cap sai quyen.
+4. Tinh chinh giao dien, du lieu demo va tai lieu thuyet minh.
+
+## 6. Phuong phap thuc hien
+
+1. Phuong phap nghien cuu tai lieu: tim hieu ve he thong thong tin quan ly, dat lich tai nguyen, REST API, JWT, RBAC, React, NestJS, MongoDB va Mongoose.
+2. Phuong phap khao sat thuc te: xac dinh nhu cau quan ly san the thao, nguoi dat san va can bo quan ly trong moi truong dai hoc.
+3. Phuong phap phan tich thiet ke huong chuc nang: xac dinh tac nhan, use case, luong nghiep vu, collection du lieu va API.
+4. Phuong phap phat trien lap tien: xay dung tung module, tich hop frontend-backend, kiem thu va dieu chinh theo ket qua demo.
+5. Phuong phap kiem thu hop den: kiem tra dau vao/dau ra cua API va giao dien theo kich ban nghiep vu.
+
+## 7. Cong nghe va cong cu su dung
+
+| Nhom | Cong nghe/cong cu |
+| --- | --- |
+| Ngon ngu | TypeScript, JavaScript/JSX |
+| Frontend | React 18, Vite 5, React Router DOM 6, CSS tuy bien, Tailwind/PostCSS/Autoprefixer, Fetch API |
+| Backend | Node.js, NestJS 10, Mongoose 8, Passport JWT, @nestjs/jwt, bcrypt, class-validator, class-transformer |
+| Co so du lieu | MongoDB local hoac MongoDB Atlas, database mac dinh tvugym |
+| Xac thuc va phan quyen | JWT, RBAC theo vai tro admin/manager/requester |
+| Thanh toan demo | Ma thanh toan chuyen khoan, SePay webhook/check transaction |
+| Cong cu phat trien | Visual Studio Code, Git/GitHub, npm, Postman |
+| Tai lieu/mo hinh | Markdown, PlantUML/draw.io, DBML |
+
+## 8. Ket qua du kien
+
+1. Hoan thanh he thong TVU Sportify gom frontend, backend va co so du lieu.
+2. Co giao dien public cho nguoi dung xem san, dat san, xem tin tuc, lien he va theo doi lich su.
+3. Co khu quan tri cho admin/manager quan ly san, phieu dat, xet duyet, bao tri, doanh thu, voucher, tin tuc, lien he va tai khoan.
+4. Co backend REST API NestJS, ket noi MongoDB va phan quyen JWT/RBAC.
+5. Co co che kiem tra xung dot lich va bao tri truoc khi tao/duyet phieu dat.
+6. Co module thanh toan chuyen khoan demo bang ma thanh toan va webhook SePay.
+7. Co bo du lieu mau, Postman collection, huong dan chay demo va tai lieu phan tich/thiet ke.
+8. Co bao cao do an, slide, poster va ban PDF phuc vu bao ve.
+
+## 9. Du kien cau truc co so du lieu
+
+| Collection | Noi dung quan ly |
+| --- | --- |
+| users | Tai khoan, mat khau da bam, vai tro, trang thai |
+| facilities | San/co so the thao, khu vuc, loai san, gia, trang thai, san cha/con |
+| bookings | Phieu dat san, nguoi dat, thoi gian, trang thai xu ly, thong tin thanh toan |
+| maintenance | Lich bao tri san, thoi gian, trang thai va ghi chu |
+| revenue | Doanh thu theo danh muc, so tien va ngay phat sinh |
+| vouchers | Ma giam gia, phan tram giam, hieu luc, gioi han su dung |
+| contactrequests | Yeu cau lien he, tep dinh kem, trang thai, phan hoi |
+| newscategories | Danh muc tin tuc, slug, trang thai va thu tu |
+| newsarticles | Bai viet tin tuc, slug, danh muc, noi dung, trang thai, tin noi bat |
+
+## 10. Ke hoach thuc hien
+
+| Tuan | Thoi gian | Noi dung cong viec | San pham/ket qua |
+| --- | --- | --- | --- |
+| 1 | 20/04/2026 - 26/04/2026 | Xac dinh de tai, thu thap tai lieu nen, lap de cuong so bo. | De cuong ban dau |
+| 2 | 27/04/2026 - 03/05/2026 | Khao sat nghiep vu, xac dinh doi tuong su dung va yeu cau. | Tai lieu yeu cau |
+| 3 | 04/05/2026 - 10/05/2026 | Phan tich use case, luong dat san, xet duyet, bao tri, lien he va thanh toan. | Tai lieu phan tich |
+| 4 | 11/05/2026 - 17/05/2026 | Thiet ke kien truc, CSDL MongoDB, REST API va phan quyen RBAC. | Ban thiet ke he thong |
+| 5 | 18/05/2026 - 24/05/2026 | Khoi tao backend NestJS, auth JWT, users va facilities. | Backend nen |
+| 6 | 25/05/2026 - 31/05/2026 | Xay dung bookings, availability, timeline, xet duyet, bao tri va kiem tra xung dot. | Logic dat san cot loi |
+| 7 | 01/06/2026 - 07/06/2026 | Xay dung frontend public va admin: trang chu, san, dat san, dang nhap, dashboard, approvals. | Giao dien module chinh |
+| 8 | 08/06/2026 - 14/06/2026 | Bo sung revenue, voucher, contact, news, thanh toan chuyen khoan va SePay webhook/check. | Chuc nang mo rong |
+| 9 | 15/06/2026 - 21/06/2026 | Kiem thu tich hop, sua loi, tinh chinh responsive, bo sung du lieu demo va Postman. | Ban demo hoan thien |
+| 10 | 22/06/2026 - 28/06/2026 | Hoan thien tai lieu, bao cao, slide, poster, tap duyet bao ve va nop san pham. | San pham nop cuoi |
+
+## 11. Bo cuc bao cao du kien
+
+### Chuong 1. Tong quan de tai
+
+Trinh bay ly do chon de tai, muc tieu, doi tuong, pham vi, phuong phap thuc hien va y nghia cua de tai.
 
 ### Chuong 2. Co so ly thuyet va cong nghe lien quan
-- Tong quan he thong quan ly dat lich tai nguyen.
-- Co so ly thuyet ve kien truc web, API REST, RBAC.
-- Tong quan Node.js, React, MongoDB va cong nghe phu tro.
+
+Trinh bay cac kien thuc ve he thong thong tin quan ly, dat lich tai nguyen, kien truc client-server, REST API, JWT, RBAC, React, NestJS, MongoDB va Mongoose.
 
 ### Chuong 3. Phan tich va thiet ke he thong
-- Phan tich yeu cau chuc nang, phi chuc nang.
-- Mo hinh use case, luong nghiep vu.
-- Thiet ke CSDL va thiet ke API.
-- Thiet ke giao dien va thiet ke phan quyen.
+
+Trinh bay hien trang, yeu cau chuc nang/phi chuc nang, tac nhan, use case, luong nghiep vu, thiet ke co so du lieu, thiet ke API, giao dien va phan quyen.
 
 ### Chuong 4. Cai dat va xay dung chuong trinh
-- Mo ta moi truong cai dat.
-- Trinh bay cac module da phat trien.
-- Mo ta cac thuat toan/nghiep vu quan trong (kiem tra trung lich, tinh doanh thu).
 
-### Chuong 5. Kiem thu, danh gia ket qua va huong phat trien
-- Kich ban kiem thu va ket qua.
-- Danh gia muc do dat muc tieu.
-- Han che va huong phat trien tiep theo.
+Trinh bay moi truong cai dat, cau truc source code, cac module backend/frontend, xu ly nghiep vu dat san, kiem tra xung dot, thanh toan, voucher, tin tuc va lien he.
 
-## 5. Tai lieu tham khao
+### Chuong 5. Kiem thu, danh gia va huong phat trien
+
+Trinh bay ke hoach kiem thu, kich ban kiem thu, ket qua dat duoc, han che hien tai va huong phat trien tiep theo.
+
+## 12. Tai lieu tham khao
+
 [1] I. Sommerville, *Software Engineering*, 10th ed. Boston, MA, USA: Pearson, 2016.
+
 [2] R. S. Pressman and B. R. Maxim, *Software Engineering: A Practitioner's Approach*, 9th ed. New York, NY, USA: McGraw-Hill, 2019.
-[3] M. Fowler, *Patterns of Enterprise Application Architecture*. Boston, MA, USA: Addison-Wesley, 2002.
-[4] NestJS, "NestJS Documentation," [Online]. Available: https://docs.nestjs.com. [Accessed: Jun. 22, 2026].
-[5] Node.js, "Node.js Documentation," [Online]. Available: https://nodejs.org/docs. [Accessed: Jun. 22, 2026].
-[6] Meta Platforms, Inc., "React Documentation," [Online]. Available: https://react.dev. [Accessed: Jun. 22, 2026].
-[7] Vite, "Vite Guide," [Online]. Available: https://vite.dev/guide/. [Accessed: Jun. 22, 2026].
-[8] Remix Software, Inc., "React Router Documentation," [Online]. Available: https://reactrouter.com. [Accessed: Jun. 22, 2026].
-[9] Tailwind Labs, "Tailwind CSS Documentation," [Online]. Available: https://tailwindcss.com/docs. [Accessed: Jun. 22, 2026].
-[10] MongoDB, Inc., "MongoDB Manual," [Online]. Available: https://www.mongodb.com/docs/manual/. [Accessed: Jun. 22, 2026].
-[11] Mongoose, "Mongoose Documentation," [Online]. Available: https://mongoosejs.com/docs/. [Accessed: Jun. 22, 2026].
-[12] Auth0, "Introduction to JSON Web Tokens," [Online]. Available: https://jwt.io/introduction. [Accessed: Jun. 22, 2026].
-[13] Passport.js, "Passport.js Documentation," [Online]. Available: https://www.passportjs.org/docs/. [Accessed: Jun. 22, 2026].
-[14] OWASP Foundation, "OWASP Top 10 Web Application Security Risks," [Online]. Available: https://owasp.org/www-project-top-ten/. [Accessed: Jun. 22, 2026].
-[15] OWASP Foundation, "REST Security Cheat Sheet," [Online]. Available: https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html. [Accessed: Jun. 22, 2026].
-[16] Postman, "Postman Learning Center: API Testing and Collections," [Online]. Available: https://learning.postman.com/docs/. [Accessed: Jun. 22, 2026].
-[17] MongoDB, Inc., "Schema Design Best Practices for Document Databases," [Online]. Available: https://www.mongodb.com/developer/products/mongodb/mongodb-schema-design-best-practices/. [Accessed: Jun. 22, 2026].
-[18] ISO/IEC, *ISO/IEC 25010:2011 Systems and Software Engineering - Systems and Software Quality Requirements and Evaluation (SQuaRE) - System and Software Quality Models*. Geneva, Switzerland: International Organization for Standardization, 2011.
-[19] Bo Thong tin va Truyen thong, *Tai lieu huong dan chuyen doi so trong co quan, to chuc va don vi su nghiep cong lap*. Viet Nam: Bo Thong tin va Truyen thong.
-[20] Truong Dai hoc Tra Vinh, *Cac bieu mau, quy dinh va quy trinh thuc te ve dang ky, quan ly, su dung nha thi dau/co so the thao*. Tra Vinh, Viet Nam: Tai lieu khao sat noi bo.
 
-## 6. Ke hoach thuc hien de tai
-Thoi gian thuc hien: tu 20/04/2026 den 28/06/2026.
+[3] NestJS, "NestJS Documentation," [Online]. Available: https://docs.nestjs.com. [Accessed: Jun. 22, 2026].
 
-| Tuan | Tu ngay - den ngay | Cong viec thuc hien | Ghi chu |
-|---|---|---|---|
-| 1 | 20/04/2026 - 26/04/2026 | Xac dinh de tai chi tiet, thu thap tai lieu nen, lap de cuong so bo, thong nhat yeu cau voi GVHD. | Hoan thanh ban de cuong lan 1 |
-| 2 | 27/04/2026 - 03/05/2026 | Khao sat nghiep vu thuc te, liet ke doi tuong su dung, xay dung danh sach yeu cau chuc nang va phi chuc nang. | Bien ban khao sat |
-| 3 | 04/05/2026 - 10/05/2026 | Phan tich use case, ve luong nghiep vu chinh, dac ta quy tac dat lich, xet duyet, bao tri. | Tai lieu phan tich nghiep vu |
-| 4 | 11/05/2026 - 17/05/2026 | Thiet ke CSDL MongoDB (collection, relationship logic), thiet ke API REST, thiet ke phan quyen RBAC. | Chot thiet ke he thong |
-| 5 | 18/05/2026 - 24/05/2026 | Khoi tao du an backend Node.js + Express + MongoDB; cai dat xac thuc JWT; xay dung module nguoi dung, vai tro, danh muc san/phong. | Backend nen hoat dong |
-| 6 | 25/05/2026 - 31/05/2026 | Xay dung module dat lich va xet duyet; tich hop kiem tra xung dot lich; API tra cuu lich trong. | Hoan thanh logic cot loi |
-| 7 | 01/06/2026 - 07/06/2026 | Xay dung frontend React: dang nhap, dashboard, lich dat theo calendar, form dang ky dat lich, man hinh xet duyet. | Frontend module chinh |
-| 8 | 08/06/2026 - 14/06/2026 | Xay dung module thiet bi/bao tri va module thu chi; tich hop giao dien + API; bo sung thong bao trang thai. | Hoan thien chuc nang mo rong |
-| 9 | 15/06/2026 - 21/06/2026 | Xay dung bao cao thong ke (tan suat su dung, doanh thu, chi phi); kiem thu tich hop toan he thong; sua loi. | Ban release candidate |
-| 10 | 22/06/2026 - 28/06/2026 | Dong goi san pham demo, viet bao cao do an, hoan thien slide, tap duyet bao ve va nop ban hoan chinh. | Hoan tat do an |
+[4] Node.js, "Node.js Documentation," [Online]. Available: https://nodejs.org/docs. [Accessed: Jun. 22, 2026].
 
-## Chu ky xac nhan (dien theo mau Word)
-- Vinh Long, ngay ..... thang ..... nam 2026
-- Giang vien huong dan: ..............................................................
-- Sinh vien thuc hien: ..............................................................
+[5] Meta Platforms, Inc., "React Documentation," [Online]. Available: https://react.dev. [Accessed: Jun. 22, 2026].
+
+[6] Vite, "Vite Guide," [Online]. Available: https://vite.dev/guide/. [Accessed: Jun. 22, 2026].
+
+[7] Remix Software, Inc., "React Router Documentation," [Online]. Available: https://reactrouter.com. [Accessed: Jun. 22, 2026].
+
+[8] MongoDB, Inc., "MongoDB Manual," [Online]. Available: https://www.mongodb.com/docs/manual/. [Accessed: Jun. 22, 2026].
+
+[9] Mongoose, "Mongoose Documentation," [Online]. Available: https://mongoosejs.com/docs/. [Accessed: Jun. 22, 2026].
+
+[10] OWASP Foundation, "OWASP Top 10 Web Application Security Risks," [Online]. Available: https://owasp.org/www-project-top-ten/. [Accessed: Jun. 22, 2026].
+
+[11] Postman, "Postman Learning Center: API Testing and Collections," [Online]. Available: https://learning.postman.com/docs/. [Accessed: Jun. 22, 2026].
+
+[12] Truong Dai hoc Tra Vinh, *Cac bieu mau, quy dinh va quy trinh thuc te ve dang ky, quan ly, su dung nha thi dau/co so the thao*. Tra Vinh, Viet Nam: Tai lieu khao sat noi bo.
+
+## 13. Xac nhan
+
+Vinh Long, ngay ..... thang ..... nam 2026
+
+| Giang vien huong dan | Sinh vien thuc hien |
+| --- | --- |
+|  |  |
+|  |  |
+| .............................................................. | .............................................................. |

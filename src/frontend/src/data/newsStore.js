@@ -107,7 +107,7 @@ export const defaultNewsItems = [
         date: "2026-06-01",
         summary: "Sân bóng rổ bổ sung khung giờ 19:00 - 21:00 vào các ngày trong tuần khi không có lịch sự kiện.",
         content:
-            "Khung giờ mới được áp dụng thử nghiệm trong tháng 6. Người dùng có thể kiểm tra sân trống trực tiếp trên trang Đặt sân.",
+            "Khung giờ mới được áp dụng thử nghiệm trong tháng 6. Người dùng có thể kiểm tra sân nguyên trực tiếp trên trang Đặt sân.",
         status: "published",
         imageType: "basketball",
         featured: false,

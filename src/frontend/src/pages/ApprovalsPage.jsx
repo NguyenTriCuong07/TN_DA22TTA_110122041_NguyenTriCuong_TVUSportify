@@ -15,7 +15,7 @@ const emptyScheduleForm = {
     phone: "",
     email: "",
     purpose: "Giao hữu",
-    requestType: "Sân trống",
+    requestType: "Sân nguyên",
     date: "",
     startTime: "07:00",
     endTime: "08:00",
@@ -89,10 +89,10 @@ function normalizeText(value) {
 function isMatchingBooking(booking) {
     const requestType = normalizeText(booking.requestType || getNoteValue(booking.notes, "Yêu cầu"));
     if (requestType) {
-        return requestType.includes("san cap");
+        return requestType.includes("san ghep") || requestType.includes("san cap");
     }
     const text = normalizeText(`${booking.purpose || ""} ${booking.notes || ""}`);
-    return text.includes("san cap") || text.includes("tim doi");
+    return text.includes("san ghep") || text.includes("san cap") || text.includes("tim doi");
 }
 
 function formatDateRange(startTime, endTime) {
@@ -172,7 +172,7 @@ export default function ApprovalsPage() {
                     courtName: getFacilityName(booking, facilityMap),
                     startTime: booking.startTime,
                     endTime: booking.endTime,
-                    requestType: isMatchingBooking(booking) ? "Sân cáp" : "Sân trống",
+                    requestType: isMatchingBooking(booking) ? "Sân ghép" : "Sân nguyên",
                     bookings: [],
                 };
             }
@@ -184,7 +184,7 @@ export default function ApprovalsPage() {
     }, [facilityMap, filteredTimelineBookings]);
 
     const matchingGroups = useMemo(() => {
-        return timelineGroups.filter((group) => group.requestType === "Sân cáp");
+        return timelineGroups.filter((group) => group.requestType === "Sân ghép");
     }, [timelineGroups]);
 
     const loadData = async (nextDate = timelineDate) => {
@@ -232,7 +232,7 @@ export default function ApprovalsPage() {
             phone: booking.phone || getNoteValue(booking.notes, "Số điện thoại") || "",
             email: booking.email || getNoteValue(booking.notes, "Email") || "",
             purpose: booking.purpose || "Giao hữu",
-            requestType: getRequestType(booking) === "Sân cáp" ? "Sân cáp" : "Sân trống",
+            requestType: isMatchingBooking(booking) ? "Sân ghép" : "Sân nguyên",
             date: getInputDate(booking.startTime),
             startTime: getInputTime(booking.startTime),
             endTime: getInputTime(booking.endTime),
@@ -344,7 +344,7 @@ export default function ApprovalsPage() {
     const pairMatchingGroup = async (group) => {
         const pairCandidates = group.bookings.filter((booking) => booking.status !== "rejected" && booking.status !== "cancelled");
         if (pairCandidates.length !== 2) {
-            setMessage("Sân cáp cần đúng 2 đội trong cùng sân và cùng khung giờ để ghép.");
+            setMessage("Sân ghép cần đúng 2 đội trong cùng sân và cùng khung giờ để ghép.");
             return;
         }
 
@@ -354,7 +354,7 @@ export default function ApprovalsPage() {
                 firstBookingId: pairCandidates[0]._id,
                 secondBookingId: pairCandidates[1]._id,
             });
-            setMessage("Đã ghép sân cáp và duyệt hai đội thi đấu cùng khung giờ.");
+            setMessage("Đã ghép sân và duyệt hai đội thi đấu cùng khung giờ.");
             loadData(timelineDate);
         } catch (err) {
             setMessage(err.message);
@@ -472,8 +472,8 @@ export default function ApprovalsPage() {
                         <label>
                             Loại lịch
                             <select value={scheduleForm.requestType} onChange={(event) => updateScheduleForm("requestType", event.target.value)}>
-                                <option value="Sân trống">Sân trống</option>
-                                <option value="Sân cáp">Sân cáp</option>
+                                <option value="Sân nguyên">Sân nguyên</option>
+                                <option value="Sân ghép">Sân ghép</option>
                             </select>
                         </label>
                         <label>
@@ -518,7 +518,7 @@ export default function ApprovalsPage() {
                     <div className="approval-section-head">
                         <div>
                             <h2>Bảng timeline public</h2>
-                            <p>Quản lý toàn bộ lịch đã đặt, bao gồm Sân trống và Sân cáp.</p>
+                            <p>Quản lý toàn bộ lịch đã đặt, bao gồm Sân nguyên và Sân ghép.</p>
                         </div>
                     </div>
 
@@ -528,7 +528,7 @@ export default function ApprovalsPage() {
                                 (booking) => booking.status !== "rejected" && booking.status !== "cancelled"
                             );
                             const approvedCount = activeBookings.filter((booking) => booking.status === "approved").length;
-                            const isMatching = group.requestType === "Sân cáp";
+                            const isMatching = group.requestType === "Sân ghép";
                             const isPairReady = isMatching && activeBookings.length === 2;
                             const isPaired = isPairReady && approvedCount === 2;
 
@@ -543,11 +543,11 @@ export default function ApprovalsPage() {
                                         <p>
                                             {isMatching
                                                 ? isPaired
-                                                    ? "Sân cáp đã ghép đủ 2 đội"
+                                                    ? "Sân ghép đã ghép đủ 2 đội"
                                                     : isPairReady
-                                                        ? "Sân cáp đủ 2 đội, sẵn sàng ghép"
-                                                        : "Sân cáp đang chờ thêm 1 đội"
-                                                : "Sân trống đã được bao sân trong khung giờ này"}
+                                                        ? "Sân ghép đủ 2 đội, sẵn sàng ghép"
+                                                        : "Sân ghép đang chờ thêm 1 đội"
+                                                : "Sân nguyên đã được bao sân trong khung giờ này"}
                                         </p>
                                     </div>
                                     <div className="matching-team-list">
@@ -582,7 +582,7 @@ export default function ApprovalsPage() {
                                                 disabled={!isPairReady || isPaired}
                                                 onClick={() => pairMatchingGroup(group)}
                                             >
-                                                Ghép sân cáp
+                                                Ghép sân
                                             </button>
                                         </div>
                                     )}
@@ -608,8 +608,8 @@ export default function ApprovalsPage() {
                         </div>
                         {pending.map((item) => {
                             const courtName = getFacilityName(item, facilityMap);
-                            const requestType = getRequestType(item);
                             const matching = isMatchingBooking(item);
+                            const requestType = matching ? "Sân ghép" : getRequestType(item);
                             return (
                                 <div className="table-row" key={item._id}>
                                     <span>{item.requesterName}</span>

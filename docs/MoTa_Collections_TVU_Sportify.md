@@ -84,7 +84,7 @@ Collection `bookings` luu phieu dat san va trang thai xu ly.
 | `requesterName` | Ho ten nguoi dat |
 | `purpose` | Muc dich su dung |
 | `courtName` | Ten san hien thi |
-| `requestType` | Loai yeu cau, vi du san trong/san cap |
+| `requestType` | Loai yeu cau, vi du san nguyen/san ghep |
 | `phone`, `email` | Thong tin lien he |
 | `paymentMethod` | Phuong thuc thanh toan |
 | `paymentStatus` | `unpaid`, `pending`, `paid`, `failed` |
