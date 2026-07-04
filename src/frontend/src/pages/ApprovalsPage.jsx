@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "../api/client.js";
 import RoleGate from "../components/RoleGate.jsx";
+import { getBookingApprovalState } from "../utils/bookingApproval.js";
 
 const statusLabels = {
     pending: "Chờ duyệt",
@@ -118,6 +119,16 @@ function getBookingFacilityId(booking) {
     return booking.facilityId._id || "";
 }
 
+function getBookingOriginalFacilityId(booking) {
+    if (!booking?.originalFacilityId) {
+        return "";
+    }
+    if (typeof booking.originalFacilityId === "string") {
+        return booking.originalFacilityId;
+    }
+    return booking.originalFacilityId._id || "";
+}
+
 function getFacilityName(booking, facilityMap) {
     const facilityId = getBookingFacilityId(booking);
     return booking.courtName || getNoteValue(booking.notes, "Tên sân") || facilityMap[facilityId]?.name || facilityId;
@@ -136,6 +147,78 @@ function getTimelineKey(booking) {
     ].join("|");
 }
 
+function areFacilitiesCompatibleForPairing(firstFacility, secondFacility) {
+    if (!firstFacility || !secondFacility || firstFacility._id === secondFacility._id) {
+        return false;
+    }
+
+    const firstParentId =
+        typeof firstFacility.parentFacilityId === "string"
+            ? firstFacility.parentFacilityId
+            : firstFacility.parentFacilityId?._id;
+    const secondParentId =
+        typeof secondFacility.parentFacilityId === "string"
+            ? secondFacility.parentFacilityId
+            : secondFacility.parentFacilityId?._id;
+
+    return Boolean(
+        firstParentId &&
+        firstParentId === secondParentId &&
+        normalizeText(firstFacility.type) === normalizeText(secondFacility.type) &&
+        normalizeText(firstFacility.courtType) === normalizeText(secondFacility.courtType)
+    );
+}
+
+function getActiveGroupBookings(group) {
+    return group.bookings.filter(
+        (booking) => booking.status !== "rejected" && booking.status !== "cancelled"
+    );
+}
+
+function getCourtUsageState(group, nowValue = Date.now()) {
+    const activeBookings = getActiveGroupBookings(group);
+    const approvedCount = activeBookings.filter((booking) => booking.status === "approved").length;
+    const isMatching = group.requestType === "Sân ghép";
+    const isReadyToUse = isMatching ? approvedCount >= 2 : approvedCount >= 1;
+
+    if (!isReadyToUse) {
+        if (isMatching && activeBookings.length < 2) {
+            return {
+                key: "waiting",
+                label: "Chờ đội ghép",
+                description: "Sân ghép chưa đủ 2 đội nên chưa sẵn sàng sử dụng.",
+            };
+        }
+        return {
+            key: "waiting",
+            label: "Chờ duyệt",
+            description: "Phiếu chưa được duyệt đủ để đưa sân vào sử dụng.",
+        };
+    }
+
+    const start = new Date(group.startTime).getTime();
+    const end = new Date(group.endTime).getTime();
+    if (nowValue < start) {
+        return {
+            key: "upcoming",
+            label: "Sắp diễn ra",
+            description: "Sân đã sẵn sàng và đang chờ đến giờ sử dụng.",
+        };
+    }
+    if (nowValue >= end) {
+        return {
+            key: "finished",
+            label: "Đã kết thúc",
+            description: "Khung giờ sử dụng sân đã kết thúc.",
+        };
+    }
+    return {
+        key: "in-use",
+        label: "Đang sử dụng",
+        description: "Sân đang được sử dụng trong khung giờ hiện tại.",
+    };
+}
+
 export default function ApprovalsPage() {
     const [pending, setPending] = useState([]);
     const [timelineBookings, setTimelineBookings] = useState([]);
@@ -144,7 +227,9 @@ export default function ApprovalsPage() {
     const [timelineFacilityId, setTimelineFacilityId] = useState("");
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
+    const [pairingKey, setPairingKey] = useState("");
     const [editingBookingId, setEditingBookingId] = useState("");
+    const [currentTime, setCurrentTime] = useState(Date.now());
     const [scheduleForm, setScheduleForm] = useState({
         ...emptyScheduleForm,
         date: getTodayInputValue(),
@@ -169,6 +254,7 @@ export default function ApprovalsPage() {
             if (!acc[key]) {
                 acc[key] = {
                     key,
+                    facilityId: getBookingFacilityId(booking),
                     courtName: getFacilityName(booking, facilityMap),
                     startTime: booking.startTime,
                     endTime: booking.endTime,
@@ -183,9 +269,86 @@ export default function ApprovalsPage() {
         return Object.values(groups).sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
     }, [facilityMap, filteredTimelineBookings]);
 
-    const matchingGroups = useMemo(() => {
-        return timelineGroups.filter((group) => group.requestType === "Sân ghép");
+    const visibleTimelineGroups = useMemo(() => {
+        return timelineGroups.filter((group) => getActiveGroupBookings(group).length > 0);
     }, [timelineGroups]);
+
+    const proactivePairSuggestions = useMemo(() => {
+        const openSlots = Object.values(
+            timelineBookings.reduce((acc, booking) => {
+                if (
+                    !isMatchingBooking(booking) ||
+                    booking.pairedBookingId ||
+                    booking.status === "rejected" ||
+                    booking.status === "cancelled"
+                ) {
+                    return acc;
+                }
+                const facilityId = getBookingFacilityId(booking);
+                const key = [
+                    facilityId,
+                    new Date(booking.startTime).getTime(),
+                    new Date(booking.endTime).getTime(),
+                ].join("|");
+                if (!acc[key]) {
+                    acc[key] = [];
+                }
+                acc[key].push(booking);
+                return acc;
+            }, {})
+        )
+            .filter((bookings) => bookings.length === 1)
+            .map(([booking]) => booking);
+
+        const suggestions = [];
+        for (let firstIndex = 0; firstIndex < openSlots.length; firstIndex += 1) {
+            for (let secondIndex = firstIndex + 1; secondIndex < openSlots.length; secondIndex += 1) {
+                const firstBooking = openSlots[firstIndex];
+                const secondBooking = openSlots[secondIndex];
+                const firstFacilityId = getBookingFacilityId(firstBooking);
+                const secondFacilityId = getBookingFacilityId(secondBooking);
+                const sameTime =
+                    new Date(firstBooking.startTime).getTime() === new Date(secondBooking.startTime).getTime() &&
+                    new Date(firstBooking.endTime).getTime() === new Date(secondBooking.endTime).getTime();
+
+                if (
+                    sameTime &&
+                    areFacilitiesCompatibleForPairing(
+                        facilityMap[firstFacilityId],
+                        facilityMap[secondFacilityId]
+                    ) &&
+                    (!timelineFacilityId ||
+                        firstFacilityId === timelineFacilityId ||
+                        secondFacilityId === timelineFacilityId)
+                ) {
+                    suggestions.push({
+                        key: [firstBooking._id, secondBooking._id].sort().join("|"),
+                        firstBooking,
+                        secondBooking,
+                        firstFacility: facilityMap[firstFacilityId],
+                        secondFacility: facilityMap[secondFacilityId],
+                    });
+                }
+            }
+        }
+        return suggestions;
+    }, [facilityMap, timelineBookings, timelineFacilityId]);
+
+    const courtUsageStats = useMemo(() => {
+        return visibleTimelineGroups.reduce(
+            (acc, group) => {
+                const state = getCourtUsageState(group, currentTime);
+                acc[state.key] += 1;
+                return acc;
+            },
+            { "in-use": 0, upcoming: 0, waiting: 0, finished: 0 }
+        );
+    }, [visibleTimelineGroups, currentTime]);
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setCurrentTime(Date.now()), 30000);
+        return () => window.clearInterval(timer);
+    }, []);
 
     const loadData = async (nextDate = timelineDate) => {
         setLoading(true);
@@ -348,16 +511,33 @@ export default function ApprovalsPage() {
             return;
         }
 
+        await pairMatchingBookings(pairCandidates[0], pairCandidates[1], group.facilityId);
+    };
+
+    const pairMatchingBookings = async (firstBooking, secondBooking, destinationFacilityId) => {
+        const destinationName = facilityMap[destinationFacilityId]?.name || "sân đã chọn";
+        const confirmed = window.confirm(
+            `Ghép đội ${firstBooking.requesterName} và ${secondBooking.requesterName} về ${destinationName}? Sân còn lại sẽ được giải phóng.`
+        );
+        if (!confirmed) {
+            return;
+        }
+
+        const requestKey = [firstBooking._id, secondBooking._id, destinationFacilityId].join("|");
         setMessage("");
+        setPairingKey(requestKey);
         try {
-            await apiClient.pairMatchingBookings({
-                firstBookingId: pairCandidates[0]._id,
-                secondBookingId: pairCandidates[1]._id,
+            const result = await apiClient.pairMatchingBookings({
+                firstBookingId: firstBooking._id,
+                secondBookingId: secondBooking._id,
+                destinationFacilityId,
             });
-            setMessage("Đã ghép sân và duyệt hai đội thi đấu cùng khung giờ.");
-            loadData(timelineDate);
+            setMessage(result?.message || `Đã ghép hai đội về ${destinationName}.`);
+            await loadData(timelineDate);
         } catch (err) {
             setMessage(err.message);
+        } finally {
+            setPairingKey("");
         }
     };
 
@@ -522,33 +702,172 @@ export default function ApprovalsPage() {
                         </div>
                     </div>
 
+                    <div className="court-usage-summary" aria-label="Tổng quan trạng thái sử dụng sân">
+                        <article className="in-use">
+                            <span>Đang sử dụng</span>
+                            <strong>{courtUsageStats["in-use"]}</strong>
+                        </article>
+                        <article className="upcoming">
+                            <span>Sắp diễn ra</span>
+                            <strong>{courtUsageStats.upcoming}</strong>
+                        </article>
+                        <article className="waiting">
+                            <span>Chờ xử lý</span>
+                            <strong>{courtUsageStats.waiting}</strong>
+                        </article>
+                        <article className="finished">
+                            <span>Đã kết thúc</span>
+                            <strong>{courtUsageStats.finished}</strong>
+                        </article>
+                    </div>
+
+                    <section className="proactive-pairing-panel" aria-labelledby="proactive-pairing-title">
+                        <div className="proactive-pairing-heading">
+                            <div>
+                                <span>Đề xuất tối ưu sân</span>
+                                <h3 id="proactive-pairing-title">Ghép sân chủ động</h3>
+                                <p>
+                                    Hai đội cùng giờ đang đặt ở hai sân con khác nhau. Chọn sân sử dụng để
+                                    giải phóng sân còn lại.
+                                </p>
+                            </div>
+                            <strong>{proactivePairSuggestions.length}</strong>
+                        </div>
+
+                        {proactivePairSuggestions.length > 0 ? (
+                            <div className="proactive-pairing-list">
+                                {proactivePairSuggestions.map((suggestion) => {
+                                    const firstApproval = getBookingApprovalState(
+                                        suggestion.firstBooking.startTime,
+                                        suggestion.firstBooking.endTime
+                                    );
+                                    const secondApproval = getBookingApprovalState(
+                                        suggestion.secondBooking.startTime,
+                                        suggestion.secondBooking.endTime
+                                    );
+                                    const canPair = firstApproval.allowed && secondApproval.allowed;
+                                    const pairReason = firstApproval.reason || secondApproval.reason || "";
+                                    const firstRequestKey = [
+                                        suggestion.firstBooking._id,
+                                        suggestion.secondBooking._id,
+                                        suggestion.firstFacility._id,
+                                    ].join("|");
+                                    const secondRequestKey = [
+                                        suggestion.firstBooking._id,
+                                        suggestion.secondBooking._id,
+                                        suggestion.secondFacility._id,
+                                    ].join("|");
+
+                                    return (
+                                        <article className="proactive-pairing-card" key={suggestion.key}>
+                                            <div className="proactive-pairing-time">
+                                                <span>Cùng khung giờ</span>
+                                                <strong>
+                                                    {formatTimeRange(
+                                                        suggestion.firstBooking.startTime,
+                                                        suggestion.firstBooking.endTime
+                                                    )}
+                                                </strong>
+                                            </div>
+                                            <div className="proactive-pairing-teams">
+                                                <div>
+                                                    <span>{suggestion.firstFacility.name}</span>
+                                                    <strong>{suggestion.firstBooking.requesterName}</strong>
+                                                    <em>{statusLabels[suggestion.firstBooking.status]}</em>
+                                                </div>
+                                                <b aria-hidden="true">⇄</b>
+                                                <div>
+                                                    <span>{suggestion.secondFacility.name}</span>
+                                                    <strong>{suggestion.secondBooking.requesterName}</strong>
+                                                    <em>{statusLabels[suggestion.secondBooking.status]}</em>
+                                                </div>
+                                            </div>
+                                            <div className="proactive-pairing-actions">
+                                                <span>Chọn sân sử dụng</span>
+                                                <div>
+                                                    <button
+                                                        className="primary-action"
+                                                        type="button"
+                                                        disabled={!canPair || Boolean(pairingKey)}
+                                                        title={!canPair ? pairReason : ""}
+                                                        onClick={() =>
+                                                            pairMatchingBookings(
+                                                                suggestion.firstBooking,
+                                                                suggestion.secondBooking,
+                                                                suggestion.firstFacility._id
+                                                            )
+                                                        }
+                                                    >
+                                                        {pairingKey === firstRequestKey
+                                                            ? "Đang ghép..."
+                                                            : `Ghép về ${suggestion.firstFacility.name}`}
+                                                    </button>
+                                                    <button
+                                                        className="primary-action"
+                                                        type="button"
+                                                        disabled={!canPair || Boolean(pairingKey)}
+                                                        title={!canPair ? pairReason : ""}
+                                                        onClick={() =>
+                                                            pairMatchingBookings(
+                                                                suggestion.firstBooking,
+                                                                suggestion.secondBooking,
+                                                                suggestion.secondFacility._id
+                                                            )
+                                                        }
+                                                    >
+                                                        {pairingKey === secondRequestKey
+                                                            ? "Đang ghép..."
+                                                            : `Ghép về ${suggestion.secondFacility.name}`}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="proactive-pairing-empty">
+                                Chưa có hai đội cùng khung giờ ở các sân con tương thích để ghép.
+                            </p>
+                        )}
+                    </section>
+
                     <div className="matching-timeline-list" aria-busy={loading}>
-                        {timelineGroups.map((group) => {
-                            const activeBookings = group.bookings.filter(
-                                (booking) => booking.status !== "rejected" && booking.status !== "cancelled"
-                            );
+                        {visibleTimelineGroups.map((group) => {
+                            const activeBookings = getActiveGroupBookings(group);
                             const approvedCount = activeBookings.filter((booking) => booking.status === "approved").length;
                             const isMatching = group.requestType === "Sân ghép";
                             const isPairReady = isMatching && activeBookings.length === 2;
                             const isPaired = isPairReady && approvedCount === 2;
+                            const approvalState = getBookingApprovalState(group.startTime, group.endTime);
+                            const usageState = getCourtUsageState(group, currentTime);
 
                             return (
                                 <article
-                                    className={`matching-timeline-item ${isPaired ? "paired" : ""} ${isMatching ? "matching" : "exclusive"}`}
+                                    className={`matching-timeline-item ${isPaired ? "paired" : ""} ${
+                                        isMatching ? "matching" : "exclusive"
+                                    } usage-${usageState.key}`}
                                     key={group.key}
                                 >
                                     <div className="matching-timeline-main">
-                                        <span>{group.courtName}</span>
+                                        <div className="matching-timeline-topline">
+                                            <span>{group.courtName}</span>
+                                            <em className={`court-usage-badge ${usageState.key}`}>
+                                                <i aria-hidden="true" />
+                                                {usageState.label}
+                                            </em>
+                                        </div>
                                         <h3>{formatTimeRange(group.startTime, group.endTime)}</h3>
                                         <p>
                                             {isMatching
                                                 ? isPaired
                                                     ? "Sân ghép đã ghép đủ 2 đội"
                                                     : isPairReady
-                                                        ? "Sân ghép đủ 2 đội, sẵn sàng ghép"
+                                                        ? "2 đội đang được ghép, chờ quản lý xác nhận"
                                                         : "Sân ghép đang chờ thêm 1 đội"
-                                                : "Sân nguyên đã được bao sân trong khung giờ này"}
+                                                 : "Sân nguyên đã được bao sân trong khung giờ này"}
                                         </p>
+                                        <small className="court-usage-description">{usageState.description}</small>
                                     </div>
                                     <div className="matching-team-list">
                                         {activeBookings.map((booking, index) => (
@@ -556,6 +875,16 @@ export default function ApprovalsPage() {
                                                 <span>{isMatching ? `Đội ${index + 1}` : "Người đặt"}</span>
                                                 <strong>{booking.requesterName}</strong>
                                                 <em>{statusLabels[booking.status] || booking.status}</em>
+                                                {booking.pairedBookingId && getBookingOriginalFacilityId(booking) && (
+                                                    <small className="pairing-origin-note">
+                                                        {getBookingOriginalFacilityId(booking) === group.facilityId
+                                                            ? `Giữ tại ${group.courtName}`
+                                                            : `Chuyển từ ${
+                                                                facilityMap[getBookingOriginalFacilityId(booking)]?.name ||
+                                                                "sân ban đầu"
+                                                            }`}
+                                                    </small>
+                                                )}
                                                 <div className="timeline-row-actions">
                                                     <button className="ghost" type="button" onClick={() => editSchedule(booking)}>
                                                         Sửa
@@ -578,8 +907,9 @@ export default function ApprovalsPage() {
                                         <div className="matching-timeline-actions">
                                             <button
                                                 className="ghost"
-                                                type="button"
-                                                disabled={!isPairReady || isPaired}
+                                                 type="button"
+                                                 disabled={!isPairReady || isPaired || !approvalState.allowed || Boolean(pairingKey)}
+                                                 title={!approvalState.allowed ? approvalState.reason : ""}
                                                 onClick={() => pairMatchingGroup(group)}
                                             >
                                                 Ghép sân
@@ -589,7 +919,7 @@ export default function ApprovalsPage() {
                                 </article>
                             );
                         })}
-                        {timelineGroups.length === 0 && (
+                        {visibleTimelineGroups.length === 0 && (
                             <div className="timeline-empty">Chưa có lịch thi đấu trong ngày đã chọn.</div>
                         )}
                     </div>
@@ -610,6 +940,7 @@ export default function ApprovalsPage() {
                             const courtName = getFacilityName(item, facilityMap);
                             const matching = isMatchingBooking(item);
                             const requestType = matching ? "Sân ghép" : getRequestType(item);
+                            const approvalState = getBookingApprovalState(item.startTime, item.endTime);
                             return (
                                 <div className="table-row" key={item._id}>
                                     <span>{item.requesterName}</span>
@@ -622,8 +953,13 @@ export default function ApprovalsPage() {
                                     </span>
                                     <span>{formatDateRange(item.startTime, item.endTime)}</span>
                                     <span className="action-group">
-                                        <button className="ghost" onClick={() => updateStatus(item._id, "approved")}>
-                                            Duyệt
+                                        <button
+                                            className="ghost"
+                                            disabled={!approvalState.allowed}
+                                            title={approvalState.reason}
+                                            onClick={() => updateStatus(item._id, "approved")}
+                                        >
+                                            {approvalState.actionLabel}
                                         </button>
                                         <button className="ghost danger" onClick={() => updateStatus(item._id, "rejected")}>
                                             Từ chối

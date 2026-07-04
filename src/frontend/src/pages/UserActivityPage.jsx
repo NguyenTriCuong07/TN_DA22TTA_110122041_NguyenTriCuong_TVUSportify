@@ -21,6 +21,11 @@ const paymentStatusLabels = {
     failed: "Thanh toán lỗi",
 };
 
+const paymentMethodLabels = {
+    bank_transfer: "Chuyển khoản ngân hàng",
+    direct: "Thanh toán trực tiếp tại sân",
+};
+
 const contactStatusLabels = {
     new: "Mới tiếp nhận",
     processing: "Đang xử lý",
@@ -166,8 +171,9 @@ export default function UserActivityPage() {
                             <h2>Lịch sử đặt sân</h2>
                             <p>Xin chào {user.username}, đây là toàn bộ phiếu đặt sân được tạo bằng tài khoản của bạn.</p>
                         </div>
-                        <Link className="selected-book-button" to="/san">
-                            Đặt sân mới
+                        <Link className="activity-create-button" to="/san">
+                            <span className="activity-create-icon" aria-hidden="true">+</span>
+                            <span>Đặt sân mới</span>
                         </Link>
                     </div>
 
@@ -177,8 +183,9 @@ export default function UserActivityPage() {
                         <div className="activity-empty">
                             <h3>Chưa có phiếu đặt sân</h3>
                             <p>Bạn có thể chọn sân, ngày và khung giờ để gửi yêu cầu đặt sân đầu tiên.</p>
-                            <Link className="selected-book-button" to="/san">
-                                Xem danh sách sân
+                            <Link className="activity-create-button" to="/san">
+                                <span className="activity-create-icon" aria-hidden="true">+</span>
+                                <span>Xem danh sách sân</span>
                             </Link>
                         </div>
                     ) : (
@@ -238,7 +245,11 @@ export default function UserActivityPage() {
                                                 <dd>{formatMoney(facility?.pricePerHour)}</dd>
                                             </div>
                                             <div>
-                                                <dt>Thanh toán</dt>
+                                                <dt>Phương thức thanh toán</dt>
+                                                <dd>{paymentMethodLabels[booking.paymentMethod] || "Đang cập nhật"}</dd>
+                                            </div>
+                                            <div>
+                                                <dt>Trạng thái thanh toán</dt>
                                                 <dd>{paymentStatusLabels[booking.paymentStatus || "unpaid"]}</dd>
                                             </div>
                                             <div>
@@ -246,7 +257,7 @@ export default function UserActivityPage() {
                                                 <dd>{booking.paymentCode || "Không có"}</dd>
                                             </div>
                                             <div>
-                                                <dt>Số tiền cần chuyển</dt>
+                                                <dt>Số tiền cần thanh toán</dt>
                                                 <dd>{formatMoney(booking.paymentAmount)}</dd>
                                             </div>
                                             <div className="activity-note">
@@ -274,8 +285,9 @@ export default function UserActivityPage() {
                             <h2>Lịch sử liên hệ</h2>
                             <p>Các yêu cầu hỗ trợ, phản ánh sự cố và góp ý bạn đã gửi cho Ban quản lý.</p>
                         </div>
-                        <Link className="selected-book-button" to="/lien-he">
-                            Gửi liên hệ mới
+                        <Link className="activity-create-button" to="/lien-he">
+                            <span className="activity-create-icon" aria-hidden="true">+</span>
+                            <span>Gửi liên hệ mới</span>
                         </Link>
                     </div>
 
@@ -285,8 +297,9 @@ export default function UserActivityPage() {
                         <div className="activity-empty">
                             <h3>Chưa có yêu cầu liên hệ</h3>
                             <p>Khi cần hỗ trợ, bạn có thể gửi yêu cầu ở trang Liên hệ và theo dõi trạng thái tại đây.</p>
-                            <Link className="selected-book-button" to="/lien-he">
-                                Gửi yêu cầu liên hệ
+                            <Link className="activity-create-button" to="/lien-he">
+                                <span className="activity-create-icon" aria-hidden="true">+</span>
+                                <span>Gửi yêu cầu liên hệ</span>
                             </Link>
                         </div>
                     ) : (

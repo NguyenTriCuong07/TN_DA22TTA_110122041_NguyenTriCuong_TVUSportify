@@ -40,6 +40,14 @@ function isBetween(value, from, to) {
 }
 
 function getBookingRevenue(booking, facilityMap) {
+    const paidAmount = Number(booking.paidAmount || 0);
+    if (paidAmount > 0) {
+        return paidAmount;
+    }
+    const paymentAmount = Number(booking.paymentAmount || 0);
+    if (paymentAmount > 0) {
+        return paymentAmount;
+    }
     const facility = facilityMap[booking.facilityId];
     return (facility?.pricePerHour || 0) * getDurationHours(booking.startTime, booking.endTime);
 }
@@ -184,9 +192,10 @@ export default function DashboardPage() {
     }, [monthBookings]);
 
     const approvedBookings = monthBookings.filter((item) => item.status === "approved");
-    const bookingRevenue = approvedBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
+    const paidBookings = monthBookings.filter((item) => item.paymentStatus === "paid");
+    const bookingRevenue = paidBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
     const previousBookingRevenue = previousMonthBookings
-        .filter((item) => item.status === "approved")
+        .filter((item) => item.paymentStatus === "paid")
         .reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
     const monthMaintenance = maintenance.filter((item) => isBetween(item.startTime, thisMonthStart, thisMonthEnd));
     const previousMonthMaintenance = maintenance.filter((item) => isBetween(item.startTime, lastMonthStart, lastMonthEnd));
@@ -194,28 +203,29 @@ export default function DashboardPage() {
     const previousMaintenanceExpense = previousMonthMaintenance.reduce((sum, item) => sum + Number(item.cost || 0), 0);
     const netProfit = bookingRevenue - maintenanceExpense;
     const previousNetProfit = previousBookingRevenue - previousMaintenanceExpense;
-    const todayApprovedBookings = approvedBookings.filter((item) => isSameDay(item.startTime, now));
-    const todayBookingRevenue = todayApprovedBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
+    const todayPaidBookings = paidBookings.filter((item) => isSameDay(item.startTime, now));
+    const todayBookingRevenue = todayPaidBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
     const yesterdayBookingRevenue = bookings
-        .filter((item) => item.status === "approved" && isSameDay(item.startTime, yesterday))
+        .filter((item) => item.paymentStatus === "paid" && isSameDay(item.startTime, yesterday))
         .reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
 
     const topFacilities = useMemo(() => {
         const rows = facilities.map((facility) => {
             const facilityBookings = approvedBookings.filter((booking) => booking.facilityId === facility._id);
+            const facilityPaidBookings = paidBookings.filter((booking) => booking.facilityId === facility._id);
             return {
                 ...facility,
                 bookingCount: facilityBookings.length,
-                revenue: facilityBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0),
+                revenue: facilityPaidBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0),
             };
         });
         return rows.sort((a, b) => b.bookingCount - a.bookingCount || b.revenue - a.revenue).slice(0, 3);
-    }, [facilities, approvedBookings, facilityMap]);
+    }, [facilities, approvedBookings, paidBookings, facilityMap]);
 
     const hourlyRevenue = useMemo(() => {
-        const grouped = approvedBookings.reduce((acc, booking) => {
+        const grouped = paidBookings.reduce((acc, booking) => {
             const hour = new Date(booking.startTime).getHours();
             const label = getHourLabel(hour);
             if (!acc[label]) {
@@ -226,7 +236,7 @@ export default function DashboardPage() {
             return acc;
         }, {});
         return Object.values(grouped).sort((a, b) => a.hour - b.hour);
-    }, [approvedBookings, facilityMap]);
+    }, [paidBookings, facilityMap]);
 
     const hotTimeSlots = useMemo(() => {
         const grouped = approvedBookings.reduce((acc, booking) => {
@@ -237,7 +247,9 @@ export default function DashboardPage() {
                 acc[label] = { label, count: 0, revenue: 0 };
             }
             acc[label].count += 1;
-            acc[label].revenue += getBookingRevenue(booking, facilityMap);
+            if (booking.paymentStatus === "paid") {
+                acc[label].revenue += getBookingRevenue(booking, facilityMap);
+            }
             return acc;
         }, {});
         return Object.values(grouped).sort((a, b) => b.count - a.count || b.revenue - a.revenue).slice(0, 5);
@@ -248,7 +260,7 @@ export default function DashboardPage() {
             const date = new Date(now);
             date.setDate(now.getDate() - (6 - index));
             const revenue = bookings
-                .filter((booking) => booking.status === "approved" && isSameDay(booking.startTime, date))
+                .filter((booking) => booking.paymentStatus === "paid" && isSameDay(booking.startTime, date))
                 .reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
             return {
                 label: date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }),
@@ -264,7 +276,9 @@ export default function DashboardPage() {
                 acc[key] = { name: key, phone: booking.phone || "Đang cập nhật", count: 0, revenue: 0 };
             }
             acc[key].count += 1;
-            acc[key].revenue += getBookingRevenue(booking, facilityMap);
+            if (booking.paymentStatus === "paid") {
+                acc[key].revenue += getBookingRevenue(booking, facilityMap);
+            }
             if (booking.phone) acc[key].phone = booking.phone;
             return acc;
         }, {});
@@ -304,7 +318,7 @@ export default function DashboardPage() {
                 </article>
 
                 <article className="admin-card dashboard-chart-card">
-                    <h2>Xu hướng đặt sân 7 ngày</h2>
+                    <h2>Xu hướng đặt sân trong tuần này</h2>
                     <VerticalBars items={bookingTrend} />
                 </article>
 

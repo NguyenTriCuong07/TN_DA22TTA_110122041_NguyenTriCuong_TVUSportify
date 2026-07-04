@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiClient } from "../api/client.js";
+import { getBookingApprovalState } from "../utils/bookingApproval.js";
+
+function getTodayInputValue() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
 
 const initialFilters = {
     facilityId: "",
-    date: "",
+    date: getTodayInputValue(),
     fromTime: "",
     toTime: "",
     status: "",
@@ -118,7 +127,10 @@ export default function BookingPage() {
     };
 
     const resetFilters = () => {
-        const nextFilters = initialFilters;
+        const nextFilters = {
+            ...initialFilters,
+            date: getTodayInputValue(),
+        };
         setFilters(nextFilters);
         Promise.all([apiClient.getFacilities(), apiClient.getBookings(toQueryFilters(nextFilters))]).then(
             ([facilityData, bookingData]) => {
@@ -152,6 +164,15 @@ export default function BookingPage() {
         } catch (err) {
             setMessage(err.message);
         }
+    };
+
+    const updatePayment = async (id, payload) => {
+        setMessage("");
+        const updatedBooking = await apiClient.updateBookingPayment(id, payload);
+        setMessage("Đã cập nhật trạng thái thanh toán.");
+        setSelectedBooking(updatedBooking);
+        loadData();
+        return updatedBooking;
     };
 
     return (
@@ -218,7 +239,9 @@ export default function BookingPage() {
                         <span>Trạng thái</span>
                         <span>Thao tác</span>
                     </div>
-                    {bookings.map((item) => (
+                    {bookings.map((item) => {
+                        const approvalState = getBookingApprovalState(item.startTime, item.endTime);
+                        return (
                         <div className="table-row" key={item._id}>
                             <span>{getFacilityName(item, facilityMap)}</span>
                             <span>{formatDateRange(item.startTime, item.endTime)}</span>
@@ -235,8 +258,14 @@ export default function BookingPage() {
                                 </button>
                                 {item.status === "pending" && (
                                     <>
-                                        <button className="ghost" type="button" onClick={() => updateStatus(item._id, "approved")}>
-                                            Duyệt
+                                        <button
+                                            className="ghost"
+                                            type="button"
+                                            disabled={!approvalState.allowed}
+                                            title={approvalState.reason}
+                                            onClick={() => updateStatus(item._id, "approved")}
+                                        >
+                                            {approvalState.actionLabel}
                                         </button>
                                         <button className="ghost danger" type="button" onClick={() => updateStatus(item._id, "rejected")}>
                                             Từ chối
@@ -250,7 +279,8 @@ export default function BookingPage() {
                                 )}
                             </span>
                         </div>
-                    ))}
+                        );
+                    })}
                     {bookings.length === 0 && (
                         <div className="table-row empty-row">
                             <span>Không có phiếu đặt phù hợp với bộ lọc hiện tại.</span>
@@ -267,13 +297,23 @@ export default function BookingPage() {
                     onApprove={() => updateStatus(selectedBooking._id, "approved")}
                     onReject={() => updateStatus(selectedBooking._id, "rejected")}
                     onCancel={() => cancelBooking(selectedBooking._id)}
+                    onUpdatePayment={(payload) => updatePayment(selectedBooking._id, payload)}
                 />
             )}
         </section>
     );
 }
 
-function BookingDetailModal({ booking, facility, onClose, onApprove, onReject, onCancel }) {
+function BookingDetailModal({ booking, facility, onClose, onApprove, onReject, onCancel, onUpdatePayment }) {
+    const approvalState = getBookingApprovalState(booking.startTime, booking.endTime);
+    const [paymentForm, setPaymentForm] = useState({
+        paymentStatus: booking.paymentStatus || "unpaid",
+        paidAmount: booking.paidAmount || 0,
+        paymentTransactionId: booking.paymentTransactionId || "",
+        paymentNote: booking.paymentNote || "",
+    });
+    const [paymentSaving, setPaymentSaving] = useState(false);
+    const [paymentMessage, setPaymentMessage] = useState("");
     const facilityName = booking.courtName || getNoteValue(booking.notes, "Tên sân") || facility?.name || booking.facilityId;
     const requestType = booking.requestType || getNoteValue(booking.notes, "Yêu cầu") || "Chưa cập nhật";
     const phone = booking.phone || getNoteValue(booking.notes, "Số điện thoại") || "Chưa cập nhật";
@@ -285,6 +325,42 @@ function BookingDetailModal({ booking, facility, onClose, onApprove, onReject, o
     const price = facility?.pricePerHour || 0;
     const duration = getDurationHours(booking.startTime, booking.endTime);
     const total = Math.round(price * duration);
+
+    const updatePaymentField = (field, value) => {
+        setPaymentForm((prev) => {
+            if (field === "paymentStatus" && value === "paid" && Number(prev.paidAmount) <= 0) {
+                return {
+                    ...prev,
+                    paymentStatus: value,
+                    paidAmount: booking.paymentAmount || 0,
+                };
+            }
+            return { ...prev, [field]: value };
+        });
+    };
+
+    const handlePaymentSubmit = async (event) => {
+        event.preventDefault();
+        setPaymentSaving(true);
+        setPaymentMessage("");
+        try {
+            const updatedBooking = await onUpdatePayment({
+                ...paymentForm,
+                paidAmount: Number(paymentForm.paidAmount || 0),
+            });
+            setPaymentForm({
+                paymentStatus: updatedBooking.paymentStatus || "unpaid",
+                paidAmount: updatedBooking.paidAmount || 0,
+                paymentTransactionId: updatedBooking.paymentTransactionId || "",
+                paymentNote: updatedBooking.paymentNote || "",
+            });
+            setPaymentMessage("Đã lưu thông tin thanh toán.");
+        } catch (error) {
+            setPaymentMessage(error.message);
+        } finally {
+            setPaymentSaving(false);
+        }
+    };
 
     return (
         <div className="modal-backdrop" role="presentation" onClick={onClose}>
@@ -353,7 +429,7 @@ function BookingDetailModal({ booking, facility, onClose, onApprove, onReject, o
                             <dd>{paymentStatus}</dd>
                             <dt>Mã chuyển khoản</dt>
                             <dd>{booking.paymentCode || "Không có"}</dd>
-                            <dt>Số tiền cần chuyển</dt>
+                            <dt>Số tiền cần thanh toán</dt>
                             <dd>{formatMoney(booking.paymentAmount)}</dd>
                             <dt>Đã nhận</dt>
                             <dd>{formatMoney(booking.paidAmount)}</dd>
@@ -369,11 +445,73 @@ function BookingDetailModal({ booking, facility, onClose, onApprove, onReject, o
                         <p>{note}</p>
                     </section>
 
+                    <form className="booking-detail-section booking-payment-editor" onSubmit={handlePaymentSubmit}>
+                        <div className="booking-payment-editor-head">
+                            <div>
+                                <span>Quản trị thanh toán</span>
+                                <h3>Cập nhật trạng thái thanh toán</h3>
+                            </div>
+                            <strong className={`payment-admin-status ${paymentForm.paymentStatus}`}>
+                                {paymentStatusLabels[paymentForm.paymentStatus] || paymentForm.paymentStatus}
+                            </strong>
+                        </div>
+                        <div className="booking-payment-editor-grid">
+                            <label>
+                                Trạng thái
+                                <select
+                                    value={paymentForm.paymentStatus}
+                                    onChange={(event) => updatePaymentField("paymentStatus", event.target.value)}
+                                >
+                                    <option value="unpaid">Chưa thanh toán</option>
+                                    <option value="pending">Chờ chuyển khoản</option>
+                                    <option value="paid">Đã thanh toán</option>
+                                    <option value="failed">Thanh toán lỗi</option>
+                                </select>
+                            </label>
+                            <label>
+                                Số tiền đã nhận
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1000"
+                                    value={paymentForm.paidAmount}
+                                    onChange={(event) => updatePaymentField("paidAmount", event.target.value)}
+                                />
+                            </label>
+                            <label>
+                                Mã giao dịch
+                                <input
+                                    value={paymentForm.paymentTransactionId}
+                                    onChange={(event) => updatePaymentField("paymentTransactionId", event.target.value)}
+                                    placeholder="Nhập mã giao dịch nếu có"
+                                />
+                            </label>
+                            <label>
+                                Ghi chú thanh toán
+                                <input
+                                    value={paymentForm.paymentNote}
+                                    onChange={(event) => updatePaymentField("paymentNote", event.target.value)}
+                                    placeholder="Ví dụ: Đã thu tiền mặt tại quầy"
+                                />
+                            </label>
+                        </div>
+                        {paymentMessage && <p className="booking-payment-message">{paymentMessage}</p>}
+                        <button className="booking-payment-save" type="submit" disabled={paymentSaving}>
+                            {paymentSaving ? "Đang lưu..." : "Lưu trạng thái thanh toán"}
+                        </button>
+                    </form>
+
                     <div className="modal-actions">
                         {booking.status === "pending" && (
                             <>
-                                <button className="ghost" type="button" onClick={onApprove}>
-                                    Duyệt
+                                <button
+                                    className="ghost"
+                                    type="button"
+                                    disabled={!approvalState.allowed}
+                                    title={approvalState.reason}
+                                    onClick={onApprove}
+                                >
+                                    {approvalState.actionLabel}
                                 </button>
                                 <button className="ghost danger" type="button" onClick={onReject}>
                                     Từ chối

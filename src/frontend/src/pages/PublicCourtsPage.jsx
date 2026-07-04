@@ -888,16 +888,22 @@ export default function PublicCourtsPage() {
                 setSelectedSearchMessage(availability.message || "Sân không khả dụng trong khung giờ này.");
                 return;
             }
+            if (availability.requestType === "Sân ghép") {
+                setBookingForm((prev) => ({ ...prev, requestType: "Sân ghép" }));
+            }
+            setSelectedSearchMessage(availability.requestType === "Sân ghép" ? availability.message : "");
+            setTimeSlot(nextSlot);
+            setSelectedSearchDone(true);
+            setShowBookingForm(false);
+            const requestTypeQuery = availability.requestType === "Sân ghép" ? "&requestType=matching" : "";
+            navigate(
+                `/san/${selectedFacility._id}?date=${encodeURIComponent(date)}&slot=${encodeURIComponent(nextSlot)}${requestTypeQuery}`
+            );
         } catch (err) {
             setSelectedSearchDone(false);
             setSelectedSearchMessage(err.message);
             return;
         }
-        setTimeSlot(nextSlot);
-        setSelectedSearchDone(true);
-        setShowBookingForm(false);
-        setSelectedSearchMessage("");
-        navigate(`/san/${selectedFacility._id}?date=${encodeURIComponent(date)}&slot=${encodeURIComponent(nextSlot)}`);
     };
 
     const courtPrice = selectedFacility?.pricePerHour || 0;
@@ -910,8 +916,6 @@ export default function PublicCourtsPage() {
         ? Math.min(subtotalPrice, Math.round((subtotalPrice * Number(appliedVoucher.discountPercent || 0)) / 100))
         : 0;
     const totalPrice = Math.max(0, subtotalPrice - discountAmount);
-    const deposit = Math.round(totalPrice * 0.3);
-    const remaining = totalPrice - deposit;
     const selectedSlotValue = getSelectedSlotValue(timeSlot);
     const [selectedStartTime, selectedEndTime] = selectedSlotValue.split("-");
 
@@ -1034,7 +1038,9 @@ export default function PublicCourtsPage() {
                         : "Quy tắc đặt sân: Sân nguyên - người đặt bao sân và chịu toàn bộ tiền sân.",
                     `Khung giờ: ${getSelectedSlotLabel(timeSlot)}`,
                     `Thanh toán: ${getPaymentMethodLabel(bookingForm.paymentMethod)}`,
-                    bookingForm.paymentMethod === "bank_transfer" ? `Số tiền chuyển khoản: ${formatMoney(deposit)}` : "",
+                    bookingForm.paymentMethod === "bank_transfer"
+                        ? `Số tiền chuyển khoản: ${formatMoney(totalPrice)}`
+                        : `Số tiền thanh toán tại sân: ${formatMoney(totalPrice)}`,
                     appliedVoucher ? `Mã giảm giá: ${appliedVoucher.code} (${appliedVoucher.discountPercent}%)` : "",
                     isMatchingCourtBooking ? `Giá sân gốc: ${formatMoney(courtPrice)}` : "",
                     isEventBooking ? `Phụ thu sự kiện: ${formatMoney(surcharge)}` : "",
@@ -1051,9 +1057,11 @@ export default function PublicCourtsPage() {
                 const paymentInfo = await apiClient.getPublicBookingPayment(booking._id, { phone: bookingForm.phone });
                 setBankTransferInfo(paymentInfo);
                 setBankTransferLookupPhone(bookingForm.phone);
-                setBookingMessage("Đã gửi phiếu đặt sân. Vui lòng chuyển khoản tiền cọc theo thông tin bên dưới.");
+                setBookingMessage("Đã gửi phiếu đặt sân. Vui lòng chuyển khoản toàn bộ số tiền theo thông tin bên dưới.");
             } else {
-                setBookingMessage("Đã gửi phiếu đặt sân. Vui lòng chờ admin duyệt lịch.");
+                setBookingMessage(
+                    "Đã gửi phiếu đặt sân. Bạn sẽ thanh toán toàn bộ chi phí trực tiếp tại sân sau khi lịch được duyệt."
+                );
             }
             setBookingForm(bookingFormDefault);
             setAppliedVoucher(null);
@@ -1213,8 +1221,14 @@ export default function PublicCourtsPage() {
                             <div className="timeline-legend">
                                 <span><i className="exclusive" />Sân nguyên</span>
                                 <span><i className="matching" />Sân ghép</span>
-                                <span><i className="parent" />Sân cha</span>
-                                <span><i className="child" />Sân con</span>
+                                <span>
+                                    <b className="timeline-legend-status complete" aria-hidden="true">✓</b>
+                                    Đã đủ đội hoặc sân nguyên
+                                </span>
+                                <span>
+                                    <b className="timeline-legend-status incomplete" aria-hidden="true">×</b>
+                                    Sân ghép còn thiếu đội
+                                </span>
                                 {canDragTimeline && <p>Kéo block lịch sang ô khác để đổi sân hoặc đổi ngày/giờ.</p>}
                             </div>
 
@@ -1253,9 +1267,9 @@ export default function PublicCourtsPage() {
                                     className={`timeline-grid timeline-grid-${timelineView}`}
                                     style={{
                                         "--timeline-grid-template": `210px repeat(${timelineColumns.length}, ${
-                                            timelineView === "day" ? "60px" : "96px"
+                                            timelineView === "day" ? "88px" : "110px"
                                         })`,
-                                        "--timeline-min-width": `${210 + timelineColumns.length * (timelineView === "day" ? 60 : 96)}px`,
+                                        "--timeline-min-width": `${210 + timelineColumns.length * (timelineView === "day" ? 88 : 110)}px`,
                                     }}
                                 >
                                     <div className="timeline-header-row">
@@ -1315,6 +1329,12 @@ export default function PublicCourtsPage() {
                                                             : 1;
                                                     const isCompleteBlock =
                                                         block.status === "exclusive" || block.bookings.length >= 2;
+                                                    const blockStatusLabel =
+                                                        block.status === "matching"
+                                                            ? isCompleteBlock
+                                                                ? "Đã đủ đội"
+                                                                : "Tìm đội ghép"
+                                                            : "Đã đặt sân";
                                                     const blockAriaLabel = `${block.status === "matching" ? "Sân ghép" : "Sân nguyên"} ${
                                                         block.startTime
                                                     } - ${block.endTime}. ${
@@ -1354,6 +1374,7 @@ export default function PublicCourtsPage() {
                                                             >
                                                                 {isCompleteBlock ? "✓" : "×"}
                                                             </b>
+                                                            <small className="timeline-slot-label">{blockStatusLabel}</small>
                                                         </button>
                                                     );
                                                 })}
@@ -1647,7 +1668,7 @@ export default function PublicCourtsPage() {
                                             <strong>{bankTransferInfo.paymentCode}</strong>
                                         </div>
                                         <div>
-                                            <span>Số tiền cọc</span>
+                                            <span>Số tiền thanh toán</span>
                                             <strong>{formatMoney(bankTransferInfo.paymentAmount)}</strong>
                                         </div>
                                         <div>
@@ -1697,8 +1718,9 @@ export default function PublicCourtsPage() {
                                         <li>{selectedFacility.type}</li>
                                         <li>Wifi miễn phí</li>
                                         <li>Có phục vụ nước uống</li>
-                                        <li>Không áp dụng đổi lịch</li>
-                                        <li>Không hoàn tiền đã cọc</li>
+                                        <li>Hỗ trợ đổi lịch khi trời mưa hoặc có sự cố bất khả kháng</li>
+                                        <li>Hoàn lại toàn bộ số tiền đã thanh toán nếu không thể bố trí lịch thay thế</li>
+                                        <li>Áp dụng sau khi quản lý xác nhận</li>
                                     </ul>
                                 </div>
                             </aside>
@@ -1749,8 +1771,6 @@ export default function PublicCourtsPage() {
                                     <p><span>Tạm tính</span><strong>{formatMoney(subtotalPrice)}</strong></p>
                                     <p><span>Giảm giá</span><strong>{formatMoney(discountAmount)}</strong></p>
                                     <p className="total"><span>Thành tiền</span><strong>{formatMoney(totalPrice)}</strong></p>
-                                    <p><span>Cọc trước 30%</span><strong>{formatMoney(deposit)}</strong></p>
-                                    <p><span>Thanh toán khi nhận sân</span><strong>{formatMoney(remaining)}</strong></p>
                                 </div>
                             </aside>
 
@@ -1781,9 +1801,11 @@ export default function PublicCourtsPage() {
                                     Thanh toán trực tiếp
                                 </label>
                                 <p>
-                                    Chuyển khoản cần đúng mã thanh toán để hệ thống tự xác nhận qua SePay. Khi nhấn gửi
-                                    phiếu đặt sân, bạn xác nhận đồng ý với điều khoản đặt sân và chính sách hủy lịch của
-                                    TVU Sportify.
+                                    {bookingForm.paymentMethod === "bank_transfer"
+                                        ? `Chuyển khoản toàn bộ ${formatMoney(totalPrice)} và ghi đúng mã thanh toán để hệ thống tự xác nhận qua SePay.`
+                                        : `Thanh toán toàn bộ ${formatMoney(totalPrice)} trực tiếp tại sân sau khi lịch được duyệt. Bạn không cần chuyển khoản trước.`}
+                                    {" "}Khi nhấn gửi phiếu đặt sân, bạn xác nhận đồng ý với điều khoản đặt sân và
+                                    chính sách hủy lịch của TVU Sportify.
                                 </p>
                             </aside>
                         </div>
@@ -1811,11 +1833,18 @@ export default function PublicCourtsPage() {
                         <div className="court-results">
                             <div className="court-results-toolbar">
                                 <span>{visibleFacilities.length} sân phù hợp</span>
-                                <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                                    <option value="default">Lọc</option>
-                                    <option value="price-asc">Giá tăng dần</option>
-                                    <option value="price-desc">Giá giảm dần</option>
-                                </select>
+                                <label className="court-sort-control">
+                                    <span>Sắp xếp theo</span>
+                                    <select
+                                        aria-label="Sắp xếp danh sách sân"
+                                        value={sort}
+                                        onChange={(event) => setSort(event.target.value)}
+                                    >
+                                        <option value="default">Mặc định</option>
+                                        <option value="price-asc">Giá tăng dần</option>
+                                        <option value="price-desc">Giá giảm dần</option>
+                                    </select>
+                                </label>
                             </div>
 
                             <div className="court-result-list">

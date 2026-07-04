@@ -101,6 +101,8 @@ export const apiClient = {
         request(`/bookings/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
     updateBookingStatus: (id, payload) =>
         request(`/bookings/${id}/status`, { method: "PATCH", body: JSON.stringify(payload) }),
+    updateBookingPayment: (id, payload) =>
+        request(`/bookings/${id}/payment`, { method: "PATCH", body: JSON.stringify(payload) }),
     pairMatchingBookings: (payload) =>
         request("/bookings/matching/pair", { method: "PATCH", body: JSON.stringify(payload) }),
     deleteBooking: (id) => request(`/bookings/${id}`, { method: "DELETE" }),

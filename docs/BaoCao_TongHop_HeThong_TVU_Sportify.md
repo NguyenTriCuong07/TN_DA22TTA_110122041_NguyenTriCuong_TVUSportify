@@ -906,7 +906,7 @@ Giao dien he thong duoc xay dung bang React, chia thanh hai nhom man hinh lon: g
 - Co bo loc timeline theo tat ca, san nguyen, san ghep, bong da, pickleball, cau long, bong chuyen.
 - Khi nguoi dung chon san, giao dien hien chi tiet san, gia tien, dia chi, suc chua va nut dat san.
 - Form dat san gom thong tin nguoi dat, thoi gian, muc dich, loai yeu cau, ma giam gia va hinh thuc thanh toan.
-- Giao dien tom tat gia hien thi tam tinh, giam gia, thanh tien, coc truoc 30% va phan con lai.
+- Giao dien tom tat gia hien thi tam tinh, giam gia va toan bo thanh tien can thanh toan.
 - Neu chon chuyen khoan, he thong hien ma thanh toan, so tien, ngan hang, so tai khoan, chu tai khoan va QR neu co cau hinh.
 
 **Trang tin tuc (`NewsPage`, `NewsDetailPage`)**
@@ -1269,7 +1269,7 @@ Module `RevenueModule` quan ly ban ghi doanh thu voi cac truong `category`, `amo
 - Xoa doanh thu.
 - Tong hop doanh thu theo thang hoac khoang ngay.
 
-Ngoai collection `revenue`, frontend dashboard con tinh doanh thu dat san dua tren cac booking da approved va gia san theo gio. Cac chi so hien thi gom tong phieu dat, tong phieu da duyet, doanh thu thang, doanh thu hom nay, top san, top khung gio va top khach hang.
+Ngoai collection `revenue`, frontend dashboard chi ghi nhan doanh thu dat san tu cac booking co `paymentStatus = paid`, uu tien so tien thuc nhan (`paidAmount`) hoac so tien phai thanh toan (`paymentAmount`). Trang thai approved chi phuc vu quan ly lich, khong tu dong lam tang doanh thu. Cac chi so hien thi gom tong phieu dat, tong phieu da duyet, doanh thu thang, doanh thu hom nay, top san, top khung gio va top khach hang.
 
 ### 4.11 Cai dat module voucher
 
@@ -1281,7 +1281,7 @@ Module `VouchersModule` quan ly ma giam gia. Moi voucher gom:
 - `status`: active, inactive, expired.
 - `usageLimit`, `usedCount`: gioi han va so luot da dung.
 
-Frontend dat san goi API validate voucher de tinh giam gia va hien thi lai tong tien, tien coc 30% va phan con lai.
+Frontend dat san goi API validate voucher de tinh giam gia va hien thi lai toan bo tong tien can thanh toan.
 
 ### 4.12 Cai dat module lien he
 
@@ -1332,7 +1332,7 @@ Trong `PublicCourtsPage`, frontend cai dat cac xu ly quan trong:
 - Lay timeline theo `date` hoac `from/to`.
 - Loc timeline theo nhom mon the thao.
 - Kiem tra san trong.
-- Tinh tam tinh, giam gia, tong tien, tien coc va phan con lai.
+- Tinh tam tinh, giam gia va tong tien; ho tro chuyen khoan toan bo hoac thanh toan truc tiep tai san.
 - Hien thi thong tin chuyen khoan va nut kiem tra thanh toan.
 
 ### 4.15 Cai dat giao dien quan tri

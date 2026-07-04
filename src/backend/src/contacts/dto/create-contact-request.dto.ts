@@ -1,13 +1,17 @@
 import { Type } from "class-transformer";
 import {
+    ArrayMaxSize,
     IsArray,
     IsBoolean,
     IsEmail,
     IsIn,
+    IsInt,
     IsNotEmpty,
     IsOptional,
     IsString,
+    Max,
     MaxLength,
+    Min,
     ValidateNested,
 } from "class-validator";
 
@@ -20,10 +24,14 @@ class ContactAttachmentDto {
     @IsOptional()
     type?: string;
 
+    @IsInt()
+    @Min(0)
+    @Max(1572864)
     @IsOptional()
     size?: number;
 
     @IsString()
+    @MaxLength(2100000)
     @IsOptional()
     dataUrl?: string;
 }
@@ -85,6 +93,7 @@ export class CreateContactRequestDto {
     detail: string;
 
     @IsArray()
+    @ArrayMaxSize(3)
     @ValidateNested({ each: true })
     @Type(() => ContactAttachmentDto)
     @IsOptional()

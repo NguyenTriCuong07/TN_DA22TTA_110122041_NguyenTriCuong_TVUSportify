@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import AnalyticsPage from "./pages/AnalyticsPage.jsx";
 import AboutPage from "./pages/AboutPage.jsx";
@@ -36,6 +37,7 @@ export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
+                <ScrollToTop />
                 <Routes>
                     <Route path="/" element={<PublicHome />} />
                     <Route path="/lien-he" element={<ContactPage />} />

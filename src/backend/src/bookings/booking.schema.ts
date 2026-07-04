@@ -70,6 +70,18 @@ export class Booking {
 
     @Prop({ type: Types.ObjectId, ref: "User" })
     createdBy?: Types.ObjectId;
+
+    @Prop({ type: Types.ObjectId, ref: "Booking" })
+    pairedBookingId?: Types.ObjectId;
+
+    @Prop({ type: Types.ObjectId, ref: "Facility" })
+    originalFacilityId?: Types.ObjectId;
+
+    @Prop()
+    pairedAt?: Date;
+
+    @Prop({ type: Types.ObjectId, ref: "User" })
+    pairedBy?: Types.ObjectId;
 }
 
 export type BookingDocument = Booking & Document;

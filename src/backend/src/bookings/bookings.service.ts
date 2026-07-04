@@ -3,6 +3,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Model, Types } from "mongoose";
 import { CreateBookingDto } from "./dto/create-booking.dto";
 import { UpdateBookingDetailsDto } from "./dto/update-booking-details.dto";
+import { UpdateBookingPaymentDto } from "./dto/update-booking-payment.dto";
 import { UpdateBookingDto } from "./dto/update-booking.dto";
 import { Booking, BookingDocument, bookingStatuses } from "./booking.schema";
 import { Facility, FacilityDocument } from "../facilities/facility.schema";
@@ -146,7 +147,7 @@ export class BookingsService {
     private async calculatePaymentAmount(dto: CreateBookingDto) {
         const totalFromNote = this.getMoneyFromNote(dto.notes, "Thành tiền");
         if (totalFromNote > 0) {
-            return Math.round(totalFromNote * 0.3);
+            return Math.round(totalFromNote);
         }
 
         const facility = await this.facilityModel.findById(dto.facilityId).lean();
@@ -154,7 +155,7 @@ export class BookingsService {
         const courtPrice = Number(facility?.pricePerHour || 0) * durationHours;
         const bookingPrice = this.isMatchingCourtRequest(dto) ? Math.round(courtPrice / 2) : courtPrice;
         const surcharge = dto.purpose === "Sự kiện" ? Math.round(bookingPrice * 0.3) : 0;
-        return Math.round((bookingPrice + surcharge) * 0.3);
+        return Math.round(bookingPrice + surcharge);
     }
 
     private getTransactionList(payload: unknown): SepayTransaction[] {
@@ -490,6 +491,57 @@ export class BookingsService {
         }
     }
 
+    private ensureWithinApprovalWindow(startTime: Date, endTime: Date) {
+        const now = new Date();
+        if (startTime.getTime() < now.getTime()) {
+            throw new BadRequestException("Không thể duyệt phiếu đặt sân đã qua thời gian bắt đầu.");
+        }
+
+        const vietnamOffset = 7 * 60 * 60 * 1000;
+        const vietnamNow = new Date(now.getTime() + vietnamOffset);
+        const endOfTomorrow = new Date(
+            Date.UTC(
+                vietnamNow.getUTCFullYear(),
+                vietnamNow.getUTCMonth(),
+                vietnamNow.getUTCDate() + 2
+            ) - vietnamOffset
+        );
+
+        if (startTime.getTime() >= endOfTomorrow.getTime() || endTime.getTime() > endOfTomorrow.getTime()) {
+            throw new BadRequestException("Chỉ được duyệt phiếu đặt sân trong ngày hôm nay và ngày kế tiếp.");
+        }
+    }
+
+    private async ensureAccountHasNoOverlappingBooking(
+        createdBy: string | Types.ObjectId | undefined,
+        startTime: Date,
+        endTime: Date,
+        excludeBookingId?: string
+    ) {
+        if (!createdBy) {
+            return;
+        }
+
+        const accountId = createdBy instanceof Types.ObjectId ? createdBy : new Types.ObjectId(createdBy);
+        const filter: Record<string, unknown> = {
+            createdBy: accountId,
+            status: { $in: ["pending", "approved"] },
+            startTime: { $lt: endTime },
+            endTime: { $gt: startTime },
+        };
+        if (excludeBookingId) {
+            filter._id = { $ne: new Types.ObjectId(excludeBookingId) };
+        }
+
+        const overlappingBooking = await this.bookingModel.findOne(filter).lean();
+        if (overlappingBooking) {
+            const courtName = overlappingBooking.courtName || "một sân khác";
+            throw new BadRequestException(
+                `Tài khoản này đã đặt ${courtName} trong khung giờ bị trùng. Mỗi tài khoản chỉ được đặt một sân trong cùng thời gian. Vui lòng chọn khung giờ khác hoặc đăng nhập bằng tài khoản khác.`
+            );
+        }
+    }
+
     private async ensureNoConflicts(
         facilityId: string,
         startTime: Date,
@@ -598,16 +650,44 @@ export class BookingsService {
         );
     }
 
-    async checkAvailability(facilityId: string, startTime: Date, endTime: Date) {
+    async checkAvailability(facilityId: string, startTime: Date, endTime: Date, requestType?: string) {
         this.ensureValidTimeRange(startTime, endTime);
         this.ensureNotInPast(startTime);
         try {
-            await this.ensureNoConflicts(facilityId, startTime, endTime);
+            await this.ensureNoConflicts(
+                facilityId,
+                startTime,
+                endTime,
+                undefined,
+                ["pending", "approved"],
+                requestType ? { requestType } : {}
+            );
             return {
                 available: true,
-                message: "Sân còn trống trong khung giờ này.",
+                message: requestType === "Sân ghép"
+                    ? "Khung giờ này vẫn còn chỗ cho một đội sân ghép."
+                    : "Sân còn trống trong khung giờ này.",
             };
         } catch (error) {
+            if (!requestType) {
+                try {
+                    await this.ensureNoConflicts(
+                        facilityId,
+                        startTime,
+                        endTime,
+                        undefined,
+                        ["pending", "approved"],
+                        { requestType: "Sân ghép" }
+                    );
+                    return {
+                        available: true,
+                        requestType: "Sân ghép",
+                        message: "Khung giờ này đã có 1 đội và vẫn còn 1 chỗ sân ghép. Hệ thống đã chọn Sân ghép cho bạn.",
+                    };
+                } catch (matchingError) {
+                    error = matchingError;
+                }
+            }
             if (error instanceof BadRequestException) {
                 return {
                     available: false,
@@ -621,10 +701,11 @@ export class BookingsService {
     async create(dto: CreateBookingDto, createdBy?: string) {
         this.ensureValidTimeRange(dto.startTime, dto.endTime);
         this.ensureNotInPast(dto.startTime);
+        await this.ensureAccountHasNoOverlappingBooking(createdBy, dto.startTime, dto.endTime);
         await this.ensureNoConflicts(dto.facilityId, dto.startTime, dto.endTime, undefined, ["pending", "approved"], dto);
         const bookingId = new Types.ObjectId();
         const isBankTransfer = this.isBankTransferPayment(dto.paymentMethod);
-        const paymentAmount = isBankTransfer ? await this.calculatePaymentAmount(dto) : 0;
+        const paymentAmount = await this.calculatePaymentAmount(dto);
         return this.bookingModel.create({
             _id: bookingId,
             ...dto,
@@ -846,6 +927,7 @@ export class BookingsService {
         };
         this.ensureValidTimeRange(nextStart, nextEnd);
         this.ensureNotInPast(nextStart);
+        await this.ensureAccountHasNoOverlappingBooking(booking.createdBy, nextStart, nextEnd, booking.id);
         await this.ensureNoConflicts(nextFacilityId, nextStart, nextEnd, booking.id, ["pending", "approved"], nextCourtMode);
         return this.bookingModel.findByIdAndUpdate(
             id,
@@ -859,13 +941,41 @@ export class BookingsService {
         );
     }
 
+    async updatePayment(id: string, dto: UpdateBookingPaymentDto) {
+        const booking = await this.bookingModel.findById(id);
+        if (!booking) {
+            throw new NotFoundException("Không tìm thấy lịch đặt");
+        }
+
+        const receivedAmount = dto.paidAmount ?? booking.paidAmount ?? 0;
+        if (
+            dto.paymentStatus === "paid" &&
+            (booking.paymentAmount || 0) > 0 &&
+            receivedAmount < (booking.paymentAmount || 0)
+        ) {
+            throw new BadRequestException("Số tiền đã nhận phải bằng hoặc lớn hơn số tiền cần thanh toán.");
+        }
+
+        booking.paymentStatus = dto.paymentStatus;
+        booking.paidAmount =
+            dto.paymentStatus === "paid" && receivedAmount <= 0
+                ? booking.paymentAmount || 0
+                : receivedAmount;
+        booking.paymentTransactionId = dto.paymentTransactionId?.trim() || undefined;
+        booking.paymentNote = dto.paymentNote?.trim() || undefined;
+        booking.paidAt = dto.paymentStatus === "paid" ? booking.paidAt || new Date() : undefined;
+
+        await booking.save();
+        return booking;
+    }
+
     async updateStatus(id: string, dto: UpdateBookingDto) {
         if (dto.status === "approved") {
             const booking = await this.bookingModel.findById(id);
             if (!booking) {
                 throw new NotFoundException("Không tìm thấy lịch đặt");
             }
-            this.ensureNotInPast(booking.startTime);
+            this.ensureWithinApprovalWindow(booking.startTime, booking.endTime);
             await this.ensureNoConflicts(
                 booking.facilityId.toString(),
                 booking.startTime,
@@ -895,7 +1005,12 @@ export class BookingsService {
         return booking;
     }
 
-    async pairMatchingBookings(firstBookingId: string, secondBookingId: string) {
+    async pairMatchingBookings(
+        firstBookingId: string,
+        secondBookingId: string,
+        destinationFacilityId: string,
+        pairedBy?: string
+    ) {
         if (firstBookingId === secondBookingId) {
             throw new BadRequestException("Vui lòng chọn hai phiếu sân ghép khác nhau.");
         }
@@ -910,8 +1025,38 @@ export class BookingsService {
         if (!this.isMatchingCourtRequest(firstBooking) || !this.isMatchingCourtRequest(secondBooking)) {
             throw new BadRequestException("Chỉ có thể ghép các phiếu yêu cầu Sân ghép.");
         }
-        if (firstBooking.facilityId.toString() !== secondBooking.facilityId.toString()) {
-            throw new BadRequestException("Hai phiếu sân ghép phải cùng một sân.");
+        if (firstBooking.pairedBookingId || secondBooking.pairedBookingId) {
+            throw new BadRequestException("Một trong hai phiếu đã được ghép với đội khác.");
+        }
+
+        const firstFacilityId = firstBooking.facilityId.toString();
+        const secondFacilityId = secondBooking.facilityId.toString();
+        if (![firstFacilityId, secondFacilityId].includes(destinationFacilityId)) {
+            throw new BadRequestException("Sân đích phải là một trong hai sân mà các đội đã đặt.");
+        }
+
+        const [firstFacility, secondFacility, destinationFacility] = await Promise.all([
+            this.facilityModel.findById(firstFacilityId).lean(),
+            this.facilityModel.findById(secondFacilityId).lean(),
+            this.facilityModel.findById(destinationFacilityId).lean(),
+        ]);
+        if (!firstFacility || !secondFacility || !destinationFacility) {
+            throw new NotFoundException("Không tìm thấy đầy đủ thông tin sân để thực hiện ghép.");
+        }
+
+        if (firstFacilityId !== secondFacilityId) {
+            const firstParentId = firstFacility.parentFacilityId?.toString() || "";
+            const secondParentId = secondFacility.parentFacilityId?.toString() || "";
+            const sameParent = firstParentId && firstParentId === secondParentId;
+            const sameType = this.normalizeText(firstFacility.type) === this.normalizeText(secondFacility.type);
+            const sameCourtType =
+                this.normalizeText(firstFacility.courtType) === this.normalizeText(secondFacility.courtType);
+
+            if (!sameParent || !sameType || !sameCourtType) {
+                throw new BadRequestException(
+                    "Chỉ có thể chủ động ghép hai sân con cùng loại và thuộc cùng một cụm sân."
+                );
+            }
         }
         if (
             firstBooking.startTime.getTime() !== secondBooking.startTime.getTime() ||
@@ -923,44 +1068,92 @@ export class BookingsService {
             throw new BadRequestException("Không thể ghép phiếu đã bị từ chối hoặc đã hủy.");
         }
 
+        this.ensureWithinApprovalWindow(firstBooking.startTime, firstBooking.endTime);
+        this.ensureWithinApprovalWindow(secondBooking.startTime, secondBooking.endTime);
+
+        const unexpectedBooking = await this.bookingModel.findOne({
+            _id: { $nin: [firstBooking._id, secondBooking._id] },
+            facilityId: {
+                $in: [
+                    new Types.ObjectId(firstFacilityId),
+                    new Types.ObjectId(secondFacilityId),
+                ],
+            },
+            status: { $in: ["pending", "approved"] },
+            startTime: { $lt: firstBooking.endTime },
+            endTime: { $gt: firstBooking.startTime },
+        });
+        if (unexpectedBooking) {
+            throw new BadRequestException(
+                "Một trong hai sân đã phát sinh thêm đội trong khung giờ này. Vui lòng làm mới trước khi ghép."
+            );
+        }
+
         await this.ensureNoConflicts(
-            firstBooking.facilityId.toString(),
+            destinationFacilityId,
             firstBooking.startTime,
             firstBooking.endTime,
-            firstBooking.id,
-            ["approved"],
+            firstFacilityId === destinationFacilityId ? firstBooking.id : secondBooking.id,
+            ["pending", "approved"],
             firstBooking
-        );
-        await this.ensureNoConflicts(
-            secondBooking.facilityId.toString(),
-            secondBooking.startTime,
-            secondBooking.endTime,
-            secondBooking.id,
-            ["approved"],
-            secondBooking
         );
 
         const pairNote = [
-            "Trạng thái sân ghép: Đã ghép.",
+            "Trạng thái sân ghép: Đã ghép chủ động.",
             `Đội 1: ${firstBooking.requesterName}`,
             `Đội 2: ${secondBooking.requesterName}`,
+            `Sân ban đầu: ${firstFacility.name} - ${secondFacility.name}`,
+            `Sân sử dụng: ${destinationFacility.name}`,
             `Mã phiếu ghép: ${firstBooking.id} - ${secondBooking.id}`,
         ].join("\n");
         const appendPairNote = (notes?: string) => [notes, pairNote].filter(Boolean).join("\n");
+        const pairedAt = new Date();
+        const pairedById = pairedBy && Types.ObjectId.isValid(pairedBy)
+            ? new Types.ObjectId(pairedBy)
+            : undefined;
 
-        await Promise.all([
-            this.bookingModel.findByIdAndUpdate(firstBooking.id, {
-                status: "approved",
-                notes: appendPairNote(firstBooking.notes),
-            }),
-            this.bookingModel.findByIdAndUpdate(secondBooking.id, {
-                status: "approved",
-                notes: appendPairNote(secondBooking.notes),
-            }),
+        const pairResult = await this.bookingModel.bulkWrite([
+            {
+                updateOne: {
+                    filter: { _id: firstBooking._id, pairedBookingId: { $exists: false } },
+                    update: {
+                        $set: {
+                            facilityId: new Types.ObjectId(destinationFacilityId),
+                            courtName: destinationFacility.name,
+                            status: "approved",
+                            notes: appendPairNote(firstBooking.notes),
+                            pairedBookingId: secondBooking._id,
+                            originalFacilityId: firstBooking.facilityId,
+                            pairedAt,
+                            ...(pairedById ? { pairedBy: pairedById } : {}),
+                        },
+                    },
+                },
+            },
+            {
+                updateOne: {
+                    filter: { _id: secondBooking._id, pairedBookingId: { $exists: false } },
+                    update: {
+                        $set: {
+                            facilityId: new Types.ObjectId(destinationFacilityId),
+                            courtName: destinationFacility.name,
+                            status: "approved",
+                            notes: appendPairNote(secondBooking.notes),
+                            pairedBookingId: firstBooking._id,
+                            originalFacilityId: secondBooking.facilityId,
+                            pairedAt,
+                            ...(pairedById ? { pairedBy: pairedById } : {}),
+                        },
+                    },
+                },
+            },
         ]);
+        if (pairResult.modifiedCount !== 2) {
+            throw new BadRequestException("Phiếu vừa được thay đổi hoặc đã ghép. Vui lòng làm mới và thử lại.");
+        }
 
         await this.rejectPendingConflictingBookings(
-            firstBooking.facilityId.toString(),
+            destinationFacilityId,
             firstBooking.startTime,
             firstBooking.endTime,
             firstBooking.id,
@@ -968,8 +1161,10 @@ export class BookingsService {
         );
 
         return {
-            message: "Đã ghép sân và duyệt hai đội thi đấu cùng khung giờ.",
+            message: `Đã ghép hai đội về ${destinationFacility.name} và giải phóng sân còn lại.`,
             bookingIds: [firstBooking.id, secondBooking.id],
+            destinationFacilityId,
+            destinationFacilityName: destinationFacility.name,
         };
     }
 

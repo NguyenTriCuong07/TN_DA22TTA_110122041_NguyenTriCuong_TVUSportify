@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -30,6 +31,16 @@ export default function Sidebar() {
     const { user } = useAuth();
     const { pathname } = useLocation();
     const role = user?.role;
+    const [expandedBranches, setExpandedBranches] = useState(() => ({
+        other: pathname.startsWith("/app/other"),
+    }));
+
+    useEffect(() => {
+        if (pathname.startsWith("/app/other")) {
+            setExpandedBranches((prev) => ({ ...prev, other: true }));
+        }
+    }, [pathname]);
+
     const filteredLinks = links
         .map((item) => ({
             ...item,
@@ -48,24 +59,47 @@ export default function Sidebar() {
             </div>
             <nav className="side-links">
                 {filteredLinks.map((item) => {
-                    const isBranchOpen = item.children && pathname.startsWith("/app/other");
+                    const isBranchActive = Boolean(item.children && pathname.startsWith("/app/other"));
+                    const isBranchOpen = Boolean(item.children && expandedBranches.other);
                     return (
                         <div className="side-branch" key={item.to}>
-                            <NavLink
-                                to={item.to}
-                                end={item.to === "/app"}
-                                className={({ isActive }) =>
-                                    isActive || isBranchOpen ? "side-link active" : "side-link"
-                                }
-                            >
-                                <span className="side-icon">{item.icon}</span>
-                                <span>{item.label}</span>
-                                {(["/app/booking", "/app/analytics", "/app/equipment"].includes(item.to) ||
-                                    item.children) && <span className="side-caret">{item.children ? "\u2304" : "\u203a"}</span>}
-                            </NavLink>
+                            {item.children ? (
+                                <button
+                                    className={isBranchActive ? "side-link active" : "side-link"}
+                                    type="button"
+                                    aria-expanded={isBranchOpen}
+                                    aria-controls="side-subnav-other"
+                                    onClick={() =>
+                                        setExpandedBranches((prev) => ({
+                                            ...prev,
+                                            other: !prev.other,
+                                        }))
+                                    }
+                                >
+                                    <span className="side-icon">{item.icon}</span>
+                                    <span>{item.label}</span>
+                                    <span className="side-caret" aria-hidden="true">›</span>
+                                </button>
+                            ) : (
+                                <NavLink
+                                    to={item.to}
+                                    end={item.to === "/app"}
+                                    className={({ isActive }) => isActive ? "side-link active" : "side-link"}
+                                >
+                                    <span className="side-icon">{item.icon}</span>
+                                    <span>{item.label}</span>
+                                    {["/app/booking", "/app/analytics", "/app/equipment"].includes(item.to) && (
+                                        <span className="side-caret">{"\u203a"}</span>
+                                    )}
+                                </NavLink>
+                            )}
 
-                            {item.children && isBranchOpen && (
-                                <div className="side-subnav">
+                            {item.children && (
+                                <div
+                                    id="side-subnav-other"
+                                    className={isBranchOpen ? "side-subnav open" : "side-subnav"}
+                                    aria-hidden={!isBranchOpen}
+                                >
                                     {item.children.map((child) => (
                                         <NavLink
                                             key={child.to}

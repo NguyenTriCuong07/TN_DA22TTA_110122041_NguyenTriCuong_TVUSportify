@@ -41,6 +41,14 @@ function getDurationHours(startTime, endTime) {
 }
 
 function getBookingRevenue(booking, facilityMap) {
+    const paidAmount = Number(booking.paidAmount || 0);
+    if (paidAmount > 0) {
+        return paidAmount;
+    }
+    const paymentAmount = Number(booking.paymentAmount || 0);
+    if (paymentAmount > 0) {
+        return paymentAmount;
+    }
     const facility = facilityMap[booking.facilityId];
     return (facility?.pricePerHour || 0) * getDurationHours(booking.startTime, booking.endTime);
 }
@@ -225,14 +233,15 @@ export default function AnalyticsPage() {
 
     const monthBounds = useMemo(() => getMonthBounds(selectedMonth), [selectedMonth]);
 
-    const approvedBookings = useMemo(() => {
+    const paidBookings = useMemo(() => {
         return bookings.filter(
             (booking) =>
-                booking.status === "approved" && isBetween(booking.startTime, monthBounds.start, monthBounds.end)
+                booking.paymentStatus === "paid" &&
+                isBetween(booking.startTime, monthBounds.start, monthBounds.end)
         );
     }, [bookings, monthBounds]);
 
-    const bookingRevenue = approvedBookings.reduce(
+    const bookingRevenue = paidBookings.reduce(
         (sum, booking) => sum + getBookingRevenue(booking, facilityMap),
         0
     );
@@ -242,12 +251,12 @@ export default function AnalyticsPage() {
     const maintenanceExpense = maintenanceInMonth.reduce((sum, item) => sum + Number(item.cost || 0), 0);
     const netProfit = bookingRevenue - maintenanceExpense;
 
-    const averageRevenue = approvedBookings.length ? bookingRevenue / approvedBookings.length : 0;
+    const averageRevenue = paidBookings.length ? bookingRevenue / paidBookings.length : 0;
 
     const facilityRevenueAll = useMemo(() => {
         return facilities
             .map((facility) => {
-                const facilityBookings = approvedBookings.filter((booking) => booking.facilityId === facility._id);
+                const facilityBookings = paidBookings.filter((booking) => booking.facilityId === facility._id);
                 return {
                     label: facility.name,
                     value: facilityBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0),
@@ -256,7 +265,7 @@ export default function AnalyticsPage() {
             })
             .filter((item) => item.value > 0 || item.count > 0)
             .sort((a, b) => b.value - a.value);
-    }, [facilities, approvedBookings, facilityMap]);
+    }, [facilities, paidBookings, facilityMap]);
 
     const facilityRevenue = useMemo(() => facilityRevenueAll.slice(0, 5), [facilityRevenueAll]);
 
@@ -265,17 +274,17 @@ export default function AnalyticsPage() {
         return Array.from({ length: daysInMonth }, (_, index) => {
             const day = index + 1;
             const label = String(day).padStart(2, "0");
-            const value = approvedBookings
+            const value = paidBookings
                 .filter((booking) => new Date(booking.startTime).getDate() === day)
                 .reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
             return { label, value };
         });
-    }, [monthBounds, approvedBookings, facilityMap]);
+    }, [monthBounds, paidBookings, facilityMap]);
 
     const dailyRevenue = useMemo(() => dailyRevenueAll.filter((point) => point.value > 0).slice(-10), [dailyRevenueAll]);
 
     const hourlyRevenue = useMemo(() => {
-        const grouped = approvedBookings.reduce((acc, booking) => {
+        const grouped = paidBookings.reduce((acc, booking) => {
             const label = getHourLabel(booking.startTime);
             if (!acc[label]) {
                 acc[label] = { label, value: 0, count: 0 };
@@ -286,14 +295,14 @@ export default function AnalyticsPage() {
         }, {});
 
         return Object.values(grouped).sort((a, b) => Number(a.label.slice(0, 2)) - Number(b.label.slice(0, 2)));
-    }, [approvedBookings, facilityMap]);
+    }, [paidBookings, facilityMap]);
 
     const allBookingsInMonth = useMemo(() => {
         return bookings.filter((booking) => isBetween(booking.startTime, monthBounds.start, monthBounds.end));
     }, [bookings, monthBounds]);
 
     const hotSlots = useMemo(() => {
-        const grouped = approvedBookings.reduce((acc, booking) => {
+        const grouped = paidBookings.reduce((acc, booking) => {
             const label = `${getTimeLabel(booking.startTime)} - ${getTimeLabel(booking.endTime)}`;
             if (!acc[label]) {
                 acc[label] = { label, value: 0, revenue: 0 };
@@ -306,10 +315,10 @@ export default function AnalyticsPage() {
         return Object.values(grouped)
             .sort((a, b) => b.value - a.value || b.revenue - a.revenue)
             .slice(0, 5);
-    }, [approvedBookings, facilityMap]);
+    }, [paidBookings, facilityMap]);
 
     const detailRows = useMemo(() => {
-        return approvedBookings
+        return paidBookings
             .map((booking) => ({
                 id: booking._id,
                 courtName: booking.courtName || facilityMap[booking.facilityId]?.name || "Sân",
@@ -319,7 +328,7 @@ export default function AnalyticsPage() {
                 amount: getBookingRevenue(booking, facilityMap),
             }))
             .sort((a, b) => new Date(b.date) - new Date(a.date));
-    }, [approvedBookings, facilityMap]);
+    }, [paidBookings, facilityMap]);
 
     const bookingHistoryRows = useMemo(() => {
         return allBookingsInMonth
@@ -330,7 +339,7 @@ export default function AnalyticsPage() {
                 date: booking.startTime,
                 timeSlot: `${getTimeLabel(booking.startTime)} - ${getTimeLabel(booking.endTime)}`,
                 status: getStatusLabel(booking.status),
-                amount: booking.status === "approved" ? getBookingRevenue(booking, facilityMap) : 0,
+                amount: booking.paymentStatus === "paid" ? getBookingRevenue(booking, facilityMap) : 0,
             }))
             .sort((a, b) => new Date(b.date) - new Date(a.date));
     }, [allBookingsInMonth, facilityMap]);
@@ -363,7 +372,7 @@ export default function AnalyticsPage() {
                 ["Tong doanh thu dat san", formatMoney(bookingRevenue)],
                 ["Tong chi bao tri", formatMoney(maintenanceExpense)],
                 ["Loi nhuan uoc tinh", formatMoney(netProfit)],
-                ["Tong phieu da duyet", `${approvedBookings.length} phieu`],
+                ["Tong phieu da thanh toan", `${paidBookings.length} phieu`],
                 ["Doanh thu trung binh / phieu", formatMoney(averageRevenue)],
                 ["Khung gio nong", hottestSlot ? `${hottestSlot.label} (${hottestSlot.value} luot)` : "Chua co"],
             ],
@@ -393,7 +402,7 @@ export default function AnalyticsPage() {
         bookingRevenue,
         maintenanceExpense,
         netProfit,
-        approvedBookings.length,
+        paidBookings.length,
         averageRevenue,
         hottestSlot,
         dailyRevenueAll,
@@ -431,7 +440,7 @@ export default function AnalyticsPage() {
                 </div>
 
                 <div className="report-stat-grid">
-                    <StatCard label="Tổng doanh thu đặt sân" value={formatMoney(bookingRevenue)} note="Chỉ tính phiếu đã duyệt" />
+                    <StatCard label="Tổng doanh thu đặt sân" value={formatMoney(bookingRevenue)} note="Chỉ tính phiếu đã thanh toán" />
                     <StatCard label="Tổng chi bảo trì" value={formatMoney(maintenanceExpense)} note={`${maintenanceInMonth.length} lịch bảo trì trong tháng`} />
                     <StatCard label="Lợi nhuận ước tính" value={formatMoney(netProfit)} note="Doanh thu đặt sân trừ chi phí bảo trì" />
                     <StatCard label="Doanh thu trung bình / phiếu" value={formatMoney(averageRevenue)} note="Giúp ước lượng hiệu quả mỗi lượt đặt" />
@@ -470,7 +479,7 @@ export default function AnalyticsPage() {
                 <article className="card report-card">
                     <div className="report-table-head">
                         <h3>Chi tiết doanh thu đặt sân</h3>
-                        <span>{detailRows.length} phiếu đã duyệt</span>
+                        <span>{detailRows.length} phiếu đã thanh toán</span>
                     </div>
                     <div className="table report-table">
                         <div className="table-row table-head">

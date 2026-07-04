@@ -18,6 +18,8 @@ export class ContactAttachment {
     dataUrl?: string;
 }
 
+export const ContactAttachmentSchema = SchemaFactory.createForClass(ContactAttachment);
+
 @Schema({ timestamps: true })
 export class ContactRequest {
     @Prop({ required: true, unique: true })
@@ -53,17 +55,7 @@ export class ContactRequest {
     @Prop({ required: true })
     detail: string;
 
-    @Prop({
-        type: [
-            {
-                name: { type: String, required: true },
-                type: String,
-                size: Number,
-                dataUrl: String,
-            },
-        ],
-        default: [],
-    })
+    @Prop({ type: [ContactAttachmentSchema], default: [] })
     attachments: ContactAttachment[];
 
     @Prop({ required: true, default: true })

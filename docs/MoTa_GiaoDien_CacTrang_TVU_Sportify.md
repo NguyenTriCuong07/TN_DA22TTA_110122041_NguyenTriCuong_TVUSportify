@@ -119,9 +119,9 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 - **Form thong tin nguoi dat**: ho ten, so dien thoai, email.
 - **Form thong tin dat san**: ngay, khung gio, muc dich, loai yeu cau, ghi chu.
 - **Khu vuc ma giam gia**: nhap voucher va nut ap dung.
-- **Tom tat gia**: gia san, phu thu neu co, giam gia, thanh tien, tien coc 30%, so tien con lai.
+- **Tom tat gia**: gia san, phu thu neu co, giam gia va tong thanh tien.
 - **Hinh thuc thanh toan**: chuyen khoan ngan hang hoac thanh toan truc tiep.
-- **Thong tin chuyen khoan**: ma thanh toan, so tien coc, ngan hang, so tai khoan, chu tai khoan, QR neu co.
+- **Thong tin chuyen khoan**: ma thanh toan, toan bo so tien can thanh toan, ngan hang, so tai khoan, chu tai khoan, QR neu co.
 - **The thong tin san**: ten san, ngay nhan san, gio choi, loai san va cac luu y.
 
 #### Chuc nang chinh
@@ -129,7 +129,7 @@ Ve dieu huong, public dung header ngang, logo TVU Sportify, menu chinh va nut da
 - Kiem tra lich trong truoc khi tao phieu.
 - Tao phieu dat san public.
 - Ap dung voucher hop le.
-- Tinh tong tien, tien coc va phan con lai.
+- Tinh tong tien; nguoi dung chon thanh toan toan bo bang chuyen khoan hoac thanh toan truc tiep tai san.
 - Sinh ma thanh toan khi chon chuyen khoan.
 - Kiem tra thanh toan qua SePay neu co cau hinh.
 

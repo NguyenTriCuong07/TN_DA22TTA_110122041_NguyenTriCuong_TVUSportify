@@ -3,7 +3,9 @@ import { Roles } from "../common/decorators/roles.decorator";
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { CreateBookingDto } from "./dto/create-booking.dto";
+import { PairMatchingBookingsDto } from "./dto/pair-matching-bookings.dto";
 import { UpdateBookingDetailsDto } from "./dto/update-booking-details.dto";
+import { UpdateBookingPaymentDto } from "./dto/update-booking-payment.dto";
 import { UpdateBookingDto } from "./dto/update-booking.dto";
 import { BookingsService } from "./bookings.service";
 
@@ -36,9 +38,10 @@ export class BookingsController {
     checkAvailability(
         @Query("facilityId") facilityId: string,
         @Query("startTime") startTime: string,
-        @Query("endTime") endTime: string
+        @Query("endTime") endTime: string,
+        @Query("requestType") requestType?: string
     ) {
-        return this.bookingsService.checkAvailability(facilityId, new Date(startTime), new Date(endTime));
+        return this.bookingsService.checkAvailability(facilityId, new Date(startTime), new Date(endTime), requestType);
     }
 
     @Get(":id")
@@ -59,10 +62,24 @@ export class BookingsController {
         return this.bookingsService.updateStatus(id, dto);
     }
 
+    @Patch(":id/payment")
+    @Roles("admin", "manager")
+    updatePayment(@Param("id") id: string, @Body() dto: UpdateBookingPaymentDto) {
+        return this.bookingsService.updatePayment(id, dto);
+    }
+
     @Patch("matching/pair")
     @Roles("admin", "manager")
-    pairMatchingBookings(@Body() dto: { firstBookingId: string; secondBookingId: string }) {
-        return this.bookingsService.pairMatchingBookings(dto.firstBookingId, dto.secondBookingId);
+    pairMatchingBookings(
+        @Body() dto: PairMatchingBookingsDto,
+        @Req() request: { user?: { sub?: string } }
+    ) {
+        return this.bookingsService.pairMatchingBookings(
+            dto.firstBookingId,
+            dto.secondBookingId,
+            dto.destinationFacilityId,
+            request.user?.sub
+        );
     }
 
     @Patch(":id")
@@ -91,14 +108,17 @@ export class PublicBookingsController {
     checkAvailability(
         @Query("facilityId") facilityId: string,
         @Query("startTime") startTime: string,
-        @Query("endTime") endTime: string
+        @Query("endTime") endTime: string,
+        @Query("requestType") requestType?: string
     ) {
-        return this.bookingsService.checkAvailability(facilityId, new Date(startTime), new Date(endTime));
+        return this.bookingsService.checkAvailability(facilityId, new Date(startTime), new Date(endTime), requestType);
     }
 
     @Post()
-    create(@Body() dto: CreateBookingDto) {
-        return this.bookingsService.create(dto);
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles("requester")
+    create(@Body() dto: CreateBookingDto, @Req() request: { user?: { sub?: string } }) {
+        return this.bookingsService.create(dto, request.user?.sub);
     }
 
     @Get(":id/payment")
