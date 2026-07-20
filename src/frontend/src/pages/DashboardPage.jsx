@@ -121,16 +121,43 @@ function HorizontalBars({ items, valueLabel }) {
 
 function VerticalBars({ items }) {
     const max = Math.max(...items.map((item) => item.value), 1);
+    const total = items.reduce((sum, item) => sum + item.value, 0);
+    const maxItem = items.reduce((best, item) => (item.value > best.value ? item : best), items[0]);
+    const todayLabel = new Date().toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
     return (
-        <div className="dashboard-column-chart">
-            {items.map((item) => (
-                <div className="dashboard-column" key={item.label}>
-                    <div>
-                        <i style={{ height: `${Math.max((item.value / max) * 100, item.value ? 12 : 0)}%` }} />
-                    </div>
-                    <span>{item.label}</span>
+        <div className="dashboard-column-chart-wrapper">
+            <div className="dashboard-column-chart-summary">
+                <div className="chart-summary-item">
+                    <span className="chart-summary-label">Tổng tuần</span>
+                    <strong className="chart-summary-value">{total}</strong>
+                    <span className="chart-summary-unit">phiếu đặt</span>
                 </div>
-            ))}
+                <div className="chart-summary-item chart-summary-highlight">
+                    <span className="chart-summary-label">Cao nhất</span>
+                    <strong className="chart-summary-value">{maxItem?.value || 0}</strong>
+                    <span className="chart-summary-unit">{maxItem?.label || ""}</span>
+                </div>
+            </div>
+            <div className="dashboard-column-chart">
+                {items.map((item) => {
+                    const isToday = item.label === todayLabel;
+                    const isEmpty = item.value === 0;
+                    return (
+                        <div
+                            className={`dashboard-column${isToday ? " dashboard-column--today" : ""}${isEmpty ? " dashboard-column--empty" : ""}`}
+                            key={item.label}
+                            title={`${item.label}: ${item.value} phiếu đặt`}
+                        >
+                            <strong className="dashboard-column-value">{item.value}</strong>
+                            <div>
+                                <i style={{ height: `${Math.max((item.value / max) * 100, item.value ? 12 : 0)}%` }} />
+                            </div>
+                            <span>{item.label}</span>
+                            {isToday && <em className="dashboard-column-today-badge">Hôm nay</em>}
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }
@@ -318,7 +345,7 @@ export default function DashboardPage() {
                 </article>
 
                 <article className="admin-card dashboard-chart-card">
-                    <h2>Xu hướng đặt sân trong tuần này</h2>
+                    <h2>Lịch sử đặt sân trong tuần này</h2>
                     <VerticalBars items={bookingTrend} />
                 </article>
 

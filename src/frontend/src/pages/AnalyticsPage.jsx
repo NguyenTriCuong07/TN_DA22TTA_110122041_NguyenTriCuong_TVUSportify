@@ -171,37 +171,80 @@ function StatCard({ label, value, note }) {
     );
 }
 
-function ReportBars({ items, valueLabel = formatMoney }) {
-    const max = Math.max(...items.map((item) => item.value), 1);
+function ChartHeader({ title, description, badge }) {
     return (
-        <div className="report-bars">
-            {items.map((item) => (
-                <div className="report-bar" key={item.label}>
-                    <div>
-                        <span>{item.label}</span>
-                        <strong>{valueLabel(item.value)}</strong>
-                    </div>
-                    <em>
-                        <i style={{ width: `${(item.value / max) * 100}%`, background: item.color || "#22b965" }} />
-                    </em>
-                </div>
-            ))}
+        <div className="report-chart-head">
+            <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+            </div>
+            {badge && <span>{badge}</span>}
         </div>
     );
 }
 
-function ReportColumns({ items }) {
+function ReportBars({ items, valueLabel = formatMoney, secondaryLabel, totalValue }) {
     const max = Math.max(...items.map((item) => item.value), 1);
+    const total = totalValue ?? items.reduce((sum, item) => sum + item.value, 0);
+
     return (
-        <div className="report-columns">
+        <div className="report-bars">
             {items.map((item) => (
-                <div className="report-column" key={item.label}>
-                    <div>
-                        <i style={{ height: `${Math.max((item.value / max) * 100, item.value ? 10 : 0)}%` }} />
+                <div className="report-bar" key={item.label}>
+                    <div className="report-bar-label">
+                        <span>
+                            <b>{item.label}</b>
+                            {secondaryLabel && <small>{secondaryLabel(item)}</small>}
+                        </span>
+                        <span className="report-bar-values">
+                            <strong>{valueLabel(item.value)}</strong>
+                            {total > 0 && <small>{Math.round((item.value / total) * 100)}% tổng</small>}
+                        </span>
                     </div>
-                    <span>{item.label}</span>
+                    <em
+                        title={`${item.label}: ${valueLabel(item.value)}${secondaryLabel ? ` • ${secondaryLabel(item)}` : ""}`}
+                        aria-label={`${item.label}: ${valueLabel(item.value)}`}
+                    >
+                        <i style={{ width: `${(item.value / max) * 100}%`, background: item.color || "#22b965" }} />
+                    </em>
                 </div>
             ))}
+            <div className="report-bar-scale" aria-hidden="true">
+                <span>0</span>
+                <span>{valueLabel(max / 2)}</span>
+                <span>{valueLabel(max)}</span>
+            </div>
+        </div>
+    );
+}
+
+function ReportColumns({ items, valueLabel = formatMoney }) {
+    const max = Math.max(...items.map((item) => item.value), 1);
+
+    return (
+        <div className="report-column-chart">
+            <div className="report-y-axis" aria-hidden="true">
+                <span>{valueLabel(max)}</span>
+                <span>{valueLabel(max / 2)}</span>
+                <span>0</span>
+            </div>
+            <div className="report-columns">
+                {items.map((item) => (
+                    <div
+                        className="report-column"
+                        key={item.label}
+                        title={`Ngày ${item.label}: ${valueLabel(item.value)} • ${item.count || 0} lượt`}
+                        aria-label={`Ngày ${item.label}: ${valueLabel(item.value)}, ${item.count || 0} lượt`}
+                    >
+                        <div>
+                            <strong>{item.value ? currency.format(item.value) : "0"}</strong>
+                            <i style={{ height: `${Math.max((item.value / max) * 100, item.value ? 8 : 0)}%` }} />
+                        </div>
+                        <span>Ngày {item.label}</span>
+                        <small>{item.count || 0} lượt</small>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
@@ -274,10 +317,9 @@ export default function AnalyticsPage() {
         return Array.from({ length: daysInMonth }, (_, index) => {
             const day = index + 1;
             const label = String(day).padStart(2, "0");
-            const value = paidBookings
-                .filter((booking) => new Date(booking.startTime).getDate() === day)
-                .reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
-            return { label, value };
+            const dayBookings = paidBookings.filter((booking) => new Date(booking.startTime).getDate() === day);
+            const value = dayBookings.reduce((sum, booking) => sum + getBookingRevenue(booking, facilityMap), 0);
+            return { label, value, count: dayBookings.length };
         });
     }, [monthBounds, paidBookings, facilityMap]);
 
@@ -357,6 +399,8 @@ export default function AnalyticsPage() {
     }, [maintenanceInMonth, facilityMap]);
 
     const hottestSlot = hotSlots[0];
+    const peakDay = dailyRevenue.reduce((peak, item) => (item.value > (peak?.value || 0) ? item : peak), null);
+    const peakHour = hourlyRevenue.reduce((peak, item) => (item.value > (peak?.value || 0) ? item : peak), null);
 
     const exportReport = useMemo(() => {
         const monthText = new Date(`${selectedMonth}-01T00:00:00`).toLocaleDateString("vi-VN", {
@@ -453,25 +497,52 @@ export default function AnalyticsPage() {
 
                 <div className="report-grid">
                     <article className="card report-card">
-                        <h3>Doanh thu theo ngày</h3>
+                        <ChartHeader
+                            title="Doanh thu theo ngày"
+                            description={`Hiển thị ${dailyRevenue.length} ngày gần nhất có doanh thu`}
+                            badge={peakDay ? `Cao nhất: ngày ${peakDay.label}` : "Chưa có dữ liệu"}
+                        />
                         <ReportColumns items={dailyRevenue.length ? dailyRevenue : [{ label: "0", value: 0 }]} />
+                        <p className="report-chart-note">Đơn vị: VND • Số trên cột là doanh thu, bên dưới là số lượt đặt đã thanh toán.</p>
                     </article>
                     <article className="card report-card">
-                        <h3>Doanh thu theo giờ</h3>
-                        <ReportBars items={hourlyRevenue.length ? hourlyRevenue : [{ label: "Chưa có dữ liệu", value: 0 }]} />
+                        <ChartHeader
+                            title="Doanh thu theo giờ"
+                            description="Phân bổ theo giờ bắt đầu của phiếu đặt"
+                            badge={peakHour ? `Hiệu quả nhất: ${peakHour.label}` : "Chưa có dữ liệu"}
+                        />
+                        <ReportBars
+                            items={hourlyRevenue.length ? hourlyRevenue : [{ label: "Chưa có dữ liệu", value: 0, count: 0 }]}
+                            secondaryLabel={(item) => `${item.count || 0} lượt đặt`}
+                            totalValue={bookingRevenue}
+                        />
                     </article>
                 </div>
 
                 <div className="report-grid">
                     <article className="card report-card">
-                        <h3>Top sân theo doanh thu</h3>
-                        <ReportBars items={facilityRevenue.length ? facilityRevenue : [{ label: "Chưa có dữ liệu", value: 0 }]} />
+                        <ChartHeader
+                            title="Top sân theo doanh thu"
+                            description="Xếp hạng tối đa 5 sân dựa trên phiếu đã thanh toán"
+                            badge={facilityRevenue[0] ? `Dẫn đầu: ${facilityRevenue[0].label}` : "Chưa có dữ liệu"}
+                        />
+                        <ReportBars
+                            items={facilityRevenue.length ? facilityRevenue : [{ label: "Chưa có dữ liệu", value: 0, count: 0 }]}
+                            secondaryLabel={(item) => `${item.count || 0} lượt đặt`}
+                            totalValue={bookingRevenue}
+                        />
                     </article>
                     <article className="card report-card">
-                        <h3>Top khung giờ được đặt nhiều nhất</h3>
+                        <ChartHeader
+                            title="Top khung giờ được đặt nhiều nhất"
+                            description="Xếp hạng theo số lượt, ưu tiên doanh thu khi bằng nhau"
+                            badge={hottestSlot ? `Khung giờ nóng: ${hottestSlot.label}` : "Chưa có dữ liệu"}
+                        />
                         <ReportBars
-                            items={hotSlots.length ? hotSlots : [{ label: "Chưa có dữ liệu", value: 0 }]}
+                            items={hotSlots.length ? hotSlots : [{ label: "Chưa có dữ liệu", value: 0, revenue: 0 }]}
                             valueLabel={(value) => `${value} lượt`}
+                            secondaryLabel={(item) => `${formatMoney(item.revenue)} doanh thu`}
+                            totalValue={paidBookings.length}
                         />
                     </article>
                 </div>

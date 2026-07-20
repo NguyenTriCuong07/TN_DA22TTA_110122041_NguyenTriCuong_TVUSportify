@@ -883,15 +883,48 @@ export class BookingsService {
             throw new BadRequestException("NgĂ y xem lá»‹ch khĂ´ng há»£p lá»‡");
         }
 
-        return this.bookingModel
-            .find({
-                status: { $in: ["pending", "approved"] },
-                startTime: { $lt: rangeEnd },
-                endTime: { $gt: rangeStart },
+        const [bookings, maintenanceItems] = await Promise.all([
+            this.bookingModel
+                .find({
+                    status: { $in: ["pending", "approved"] },
+                    startTime: { $lt: rangeEnd },
+                    endTime: { $gt: rangeStart },
+                })
+                .select("facilityId requesterName purpose courtName requestType phone startTime endTime status notes")
+                .sort({ startTime: 1 })
+                .lean(),
+            this.maintenanceModel
+                .find({
+                    status: { $in: ["scheduled", "in_progress"] },
+                    startTime: { $lt: rangeEnd },
+                    endTime: { $gt: rangeStart },
+                })
+                .select("facilityId title startTime endTime status")
+                .sort({ startTime: 1 })
+                .lean(),
+        ]);
+
+        const maintenanceEvents = await Promise.all(
+            maintenanceItems.map(async (item) => {
+                let affectedFacilityIds = [item.facilityId.toString()];
+                try {
+                    const context = await this.getFacilityConflictContext(item.facilityId.toString());
+                    affectedFacilityIds = context.allIds.map((id) => id.toString());
+                } catch {
+                    // Giữ sân gốc nếu quan hệ sân cha/con đã thay đổi.
+                }
+                return {
+                    ...item,
+                    eventType: "maintenance",
+                    affectedFacilityIds,
+                };
             })
-            .select("facilityId requesterName purpose courtName requestType phone startTime endTime status notes")
-            .sort({ startTime: 1 })
-            .lean();
+        );
+
+        return [
+            ...bookings.map((booking) => ({ ...booking, eventType: "booking" })),
+            ...maintenanceEvents,
+        ].sort((first, second) => new Date(first.startTime).getTime() - new Date(second.startTime).getTime());
     }
 
     async findMine(userId?: string) {

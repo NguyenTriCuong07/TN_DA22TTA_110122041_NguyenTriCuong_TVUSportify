@@ -43,6 +43,7 @@ const timelineFilterOptions = [
     { value: "all", label: "Tất cả" },
     { value: "exclusive", label: "Sân nguyên" },
     { value: "matching", label: "Sân ghép" },
+    { value: "maintenance", label: "Bảo trì" },
     { value: "football", label: "Sân bóng đá nhân tạo" },
     { value: "pickleball", label: "Sân pickleball" },
     { value: "badminton", label: "Sân cầu lông" },
@@ -659,6 +660,9 @@ export default function PublicCourtsPage() {
         }
         const nextFacility = facilities.find((facility) => facility._id === facilityId);
         if (nextFacility) {
+            const queryDate = searchParams.get("date") || getTodayInputValue();
+            const querySlot = parseSlot(searchParams.get("slot"));
+            const queryStartTime = clampStartTimeForDate(queryDate, querySlot.start);
             const queryRequestType = searchParams.get("requestType");
             const nextRequestType =
                 queryRequestType === "matching" || normalizeText(queryRequestType).includes("san ghep")
@@ -668,9 +672,10 @@ export default function PublicCourtsPage() {
                     : "";
             setSelectedFacility(nextFacility);
             setSelectedSearchDone(Boolean(searchParams.get("date")));
+            setDate(queryDate);
             setTimeSlot(searchParams.get("slot") || "");
-            setDetailStartTime(parseSlot(searchParams.get("slot")).start);
-            setDetailEndTime(parseSlot(searchParams.get("slot")).end);
+            setDetailStartTime(queryStartTime);
+            setDetailEndTime(clampEndTimeForStart(queryStartTime, querySlot.end));
             if (nextRequestType) {
                 setBookingForm((prev) => ({ ...prev, requestType: nextRequestType }));
             }
@@ -759,6 +764,16 @@ export default function PublicCourtsPage() {
     const timelineRows = useMemo(() => {
         const normalizedSearch = normalizeText(timelineSearch);
         const bookingsByFacility = timelineBookings.reduce((acc, booking) => {
+            if (booking.eventType === "maintenance") {
+                const affectedIds =
+                    booking.affectedFacilityIds?.length > 0
+                        ? booking.affectedFacilityIds
+                        : [getBookingFacilityId(booking)];
+                affectedIds.filter(Boolean).forEach((key) => {
+                    acc[key] = [...(acc[key] || []), booking];
+                });
+                return acc;
+            }
             if (!["pending", "approved"].includes(booking.status)) {
                 return acc;
             }
@@ -780,7 +795,12 @@ export default function PublicCourtsPage() {
                     if (!start || !end) {
                         return acc;
                     }
-                    const status = isMatchingBooking(booking) ? "matching" : "exclusive";
+                    const status =
+                        booking.eventType === "maintenance"
+                            ? "maintenance"
+                            : isMatchingBooking(booking)
+                                ? "matching"
+                                : "exclusive";
                     const bookingDate = getDateKeyFromDateTime(booking.startTime);
                     if (!timelineDates.includes(bookingDate)) {
                         return acc;
@@ -792,13 +812,14 @@ export default function PublicCourtsPage() {
                             id: key,
                             courtId: bookingFacilityId,
                             displayCourtId: row.facility._id,
-                            courtName: booking.courtName || row.facility.name,
+                            courtName: booking.eventType === "maintenance" ? row.facility.name : booking.courtName || row.facility.name,
                             courtType: row.facility.type,
                             date: bookingDate,
                             startTime: start,
                             endTime: end,
                             status,
                             bookingStatus: booking.status,
+                            maintenanceTitle: booking.title || "",
                             bookings: [],
                         };
                     }
@@ -812,14 +833,14 @@ export default function PublicCourtsPage() {
             .map((row) => {
                 const filteredBlocks = row.blocks.filter((block) => {
                     const statusMatches =
-                        timelineFilter !== "exclusive" && timelineFilter !== "matching"
+                        !["exclusive", "matching", "maintenance"].includes(timelineFilter)
                             ? true
                             : block.status === timelineFilter;
                     const searchMatches =
                         !normalizedSearch ||
                         normalizeText(
-                            `${block.courtName} ${block.courtType} ${block.bookings
-                                .map((booking) => `${booking.requesterName} ${booking.requestType} ${booking.purpose}`)
+                            `${block.courtName} ${block.courtType} ${block.maintenanceTitle} ${block.bookings
+                                .map((booking) => `${booking.requesterName || ""} ${booking.requestType || ""} ${booking.purpose || ""} ${booking.title || ""}`)
                                 .join(" ")} ${row.facility.name}`
                         ).includes(normalizedSearch);
                     return statusMatches && searchMatches;
@@ -827,7 +848,7 @@ export default function PublicCourtsPage() {
                 return { ...row, blocks: filteredBlocks };
             })
             .filter((row) => {
-                if (timelineFilter === "exclusive" || timelineFilter === "matching" || normalizedSearch) {
+                if (["exclusive", "matching", "maintenance"].includes(timelineFilter) || normalizedSearch) {
                     return row.blocks.length > 0;
                 }
                 return true;
@@ -1221,6 +1242,7 @@ export default function PublicCourtsPage() {
                             <div className="timeline-legend">
                                 <span><i className="exclusive" />Sân nguyên</span>
                                 <span><i className="matching" />Sân ghép</span>
+                                <span><i className="maintenance" />Bảo trì - không thể đặt</span>
                                 <span>
                                     <b className="timeline-legend-status complete" aria-hidden="true">✓</b>
                                     Đã đủ đội hoặc sân nguyên
@@ -1327,28 +1349,39 @@ export default function PublicCourtsPage() {
                                                         timelineView === "day"
                                                             ? Math.max(1, Math.ceil((endMinute - startMinute) / 60))
                                                             : 1;
+                                                    const isMaintenanceBlock = block.status === "maintenance";
                                                     const isCompleteBlock =
-                                                        block.status === "exclusive" || block.bookings.length >= 2;
+                                                        isMaintenanceBlock ||
+                                                        block.status === "exclusive" ||
+                                                        block.bookings.length >= 2;
                                                     const blockStatusLabel =
-                                                        block.status === "matching"
+                                                        isMaintenanceBlock
+                                                            ? block.bookingStatus === "in_progress"
+                                                                ? "Đang bảo trì"
+                                                                : "Sắp bảo trì"
+                                                            : block.status === "matching"
                                                             ? isCompleteBlock
                                                                 ? "Đã đủ đội"
                                                                 : "Tìm đội ghép"
                                                             : "Đã đặt sân";
-                                                    const blockAriaLabel = `${block.status === "matching" ? "Sân ghép" : "Sân nguyên"} ${
-                                                        block.startTime
-                                                    } - ${block.endTime}. ${
-                                                        isCompleteBlock ? "Đã đủ đội hoặc sân nguyên" : "Đang tìm kiếm đối thủ"
-                                                    }`;
+                                                    const blockAriaLabel = isMaintenanceBlock
+                                                        ? `Sân đang bảo trì từ ${block.startTime} đến ${block.endTime}. Không thể đặt sân.`
+                                                        : `${block.status === "matching" ? "Sân ghép" : "Sân nguyên"} ${
+                                                            block.startTime
+                                                        } - ${block.endTime}. ${
+                                                            isCompleteBlock ? "Đã đủ đội hoặc sân nguyên" : "Đang tìm kiếm đối thủ"
+                                                        }`;
                                                     return (
                                                         <button
                                                             key={block.id}
                                                             className={`timeline-slot ${block.status} ${block.bookingStatus}`}
                                                             type="button"
                                                             aria-label={blockAriaLabel}
-                                                            draggable={canDragTimeline && !facility.isGroupedCourt}
+                                                            draggable={canDragTimeline && !facility.isGroupedCourt && !isMaintenanceBlock}
                                                             title={
-                                                                canDragTimeline
+                                                                isMaintenanceBlock
+                                                                    ? `${block.maintenanceTitle || "Bảo trì sân"} • Không thể đặt trong khung giờ này`
+                                                                    : canDragTimeline
                                                                     ? "Kéo để đổi lịch hoặc bấm để xem chi tiết"
                                                                     : block.status === "exclusive"
                                                                         ? "Bấm để xem thông tin lịch đã đặt"
@@ -1358,7 +1391,11 @@ export default function PublicCourtsPage() {
                                                                 gridColumn: `${startColumn + 2} / span ${span}`,
                                                                 gridRow: "1",
                                                             }}
-                                                            onDragStart={() => setDraggingTimelineBlock(block)}
+                                                            onDragStart={() => {
+                                                                if (!isMaintenanceBlock) {
+                                                                    setDraggingTimelineBlock(block);
+                                                                }
+                                                            }}
                                                             onDragEnd={() => setDraggingTimelineBlock(null)}
                                                             onClick={() => setSelectedTimelineSlot(block)}
                                                         >
@@ -1372,7 +1409,7 @@ export default function PublicCourtsPage() {
                                                                         : "Sân ghép còn thiếu 1 đội"
                                                                 }
                                                             >
-                                                                {isCompleteBlock ? "✓" : "×"}
+                                                                {isMaintenanceBlock ? "!" : isCompleteBlock ? "✓" : "×"}
                                                             </b>
                                                             <small className="timeline-slot-label">{blockStatusLabel}</small>
                                                         </button>
@@ -1917,8 +1954,18 @@ export default function PublicCourtsPage() {
                         <section className="timeline-modal">
                             <div className="timeline-modal-head">
                                 <div>
-                                    <span>{selectedTimelineSlot.status === "matching" ? "Sân ghép" : "Sân nguyên"}</span>
-                                    <h2>Thông tin lịch đã đặt</h2>
+                                    <span>
+                                        {selectedTimelineSlot.status === "maintenance"
+                                            ? "Bảo trì"
+                                            : selectedTimelineSlot.status === "matching"
+                                                ? "Sân ghép"
+                                                : "Sân nguyên"}
+                                    </span>
+                                    <h2>
+                                        {selectedTimelineSlot.status === "maintenance"
+                                            ? "Thông tin lịch bảo trì"
+                                            : "Thông tin lịch đã đặt"}
+                                    </h2>
                                 </div>
                                 <button
                                     type="button"
@@ -1933,15 +1980,29 @@ export default function PublicCourtsPage() {
                                     <dd>{selectedTimelineSlot.courtName}</dd>
                                     <dt>Loại sân</dt>
                                     <dd>{selectedTimelineSlot.courtType}</dd>
-                                    <dt>Ngày thi đấu</dt>
+                                    {selectedTimelineSlot.status === "maintenance" && (
+                                        <>
+                                            <dt>Nội dung</dt>
+                                            <dd>{selectedTimelineSlot.maintenanceTitle || "Bảo trì sân"}</dd>
+                                        </>
+                                    )}
+                                    <dt>{selectedTimelineSlot.status === "maintenance" ? "Ngày bảo trì" : "Ngày thi đấu"}</dt>
                                     <dd>{formatDisplayDate(selectedTimelineSlot.date)}</dd>
                                     <dt>Khung giờ</dt>
                                     <dd>{selectedTimelineSlot.startTime} - {selectedTimelineSlot.endTime}</dd>
-                                    <dt>Yêu cầu đặt sân</dt>
-                                    <dd>{selectedTimelineSlot.status === "matching" ? "Sân ghép" : "Sân nguyên"}</dd>
+                                    {selectedTimelineSlot.status !== "maintenance" && (
+                                        <>
+                                            <dt>Yêu cầu đặt sân</dt>
+                                            <dd>{selectedTimelineSlot.status === "matching" ? "Sân ghép" : "Sân nguyên"}</dd>
+                                        </>
+                                    )}
                                     <dt>Trạng thái</dt>
                                     <dd>
-                                        {selectedTimelineSlot.bookingStatus === "pending"
+                                        {selectedTimelineSlot.status === "maintenance"
+                                            ? selectedTimelineSlot.bookingStatus === "in_progress"
+                                                ? "Đang thực hiện - không thể đặt sân"
+                                                : "Đã lên lịch - không thể đặt sân"
+                                            : selectedTimelineSlot.bookingStatus === "pending"
                                             ? "Chờ duyệt"
                                             : selectedTimelineSlot.status === "matching"
                                             ? selectedTimelineSlot.bookings.length >= 2
@@ -1972,7 +2033,14 @@ export default function PublicCourtsPage() {
                                         )}
                                 </dl>
                                 <div className="booked-team-list">
-                                    {selectedTimelineSlot.bookings.map((booking, index) => (
+                                    {selectedTimelineSlot.status === "maintenance" ? (
+                                        <article className="booked-team-card maintenance-detail">
+                                            <span>Khung giờ tạm khóa</span>
+                                            <h3>Không thể đặt sân</h3>
+                                            <p>Sân được tạm khóa để thực hiện công tác bảo trì trong toàn bộ thời gian này.</p>
+                                            <p>Vui lòng chọn sân hoặc khung giờ khác.</p>
+                                        </article>
+                                    ) : selectedTimelineSlot.bookings.map((booking, index) => (
                                         <article className="booked-team-card" key={booking._id}>
                                             <span>{selectedTimelineSlot.status === "matching" ? `Đội ${index + 1}` : "Người đặt sân"}</span>
                                             <h3>{booking.requesterName || "Đang cập nhật"}</h3>

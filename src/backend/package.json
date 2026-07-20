@@ -10,7 +10,9 @@
         "build": "nest build",
         "localize:demo": "node scripts/localize-demo-data.js",
         "sync:facilities": "node scripts/sync-facilities.js",
-        "fix:vietnamese": "node scripts/fix-vietnamese-data.js"
+        "fix:vietnamese": "node scripts/fix-vietnamese-data.js",
+        "refresh:dashboard": "node scripts/refresh-live-dashboard-data.js --apply",
+        "cleanup:dashboard": "node scripts/refresh-live-dashboard-data.js --cleanup"
     },
     "dependencies": {
         "@nestjs/common": "^10.3.0",
